@@ -39,7 +39,7 @@ export default function Home() {
             to <span className="text-pandan">first shipment.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
-            HalalShip is built to take a halal-certified food SME from no buyer to a shipped container. The plan is separate services, used together or one at a time. Today's demo runs only the full route.
+            HalalShip is built to take a halal-certified food SME from no buyer to a shipped container. The plan is separate services, used together or one at a time. The demo today runs only the full route.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
