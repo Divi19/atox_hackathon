@@ -21,6 +21,24 @@ export function Tag({ kind }: { kind: "SIMULATED" | "INDICATIVE" | "SAMPLE DATA"
   );
 }
 
+// Required-field marker: a red asterisk for sighted users, "(required)" for screen readers.
+export function Req() {
+  return (
+    <>
+      <span aria-hidden="true" className="ml-0.5 text-base font-black leading-none text-sambal-deep">*</span>
+      <span className="sr-only"> (required)</span>
+    </>
+  );
+}
+
+export function RequiredNote() {
+  return (
+    <p className="mt-3 text-sm text-ink-soft">
+      <span aria-hidden="true" className="font-black text-sambal-deep">*</span> Required
+    </p>
+  );
+}
+
 export function StatusChip({ status }: { status: "done" | "pending" | "needs_review" }) {
   const map = {
     done: ["Done", "bg-pandan-soft text-leaf-800"],

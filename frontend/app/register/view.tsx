@@ -3,9 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, MY_STATES, type Product } from "@/lib/api";
-import { ArrowRight, Upload } from "@/components/icons";
+import { ArrowRight, Check, Upload } from "@/components/icons";
 import { Docket } from "@/components/shell";
-import { Button, Card, ErrorBox, Loading, PageTitle, Steps } from "@/components/ui";
+import { Button, Card, ErrorBox, Loading, PageTitle, Req, RequiredNote, Steps } from "@/components/ui";
 
 const FIELDS: { key: string; label: string; kind?: "list" | "date" | "number" | "select"; options?: string[] }[] = [
   { key: "name", label: "Product name" },
@@ -44,7 +44,9 @@ export default function RegisterView() {
   const [business, setBusiness] = useState(demo ? "Aida Premium Sambal" : "");
   const [state, setState] = useState(demo ? "Kedah" : "");
   const [email, setEmail] = useState("");
-  const [label, setLabel] = useState<File | null>(null);
+  const [front, setFront] = useState<File | null>(null);
+  const [back, setBack] = useState<File | null>(null);
+  const [side, setSide] = useState<File | null>(null);
   const [cert, setCert] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,14 +55,19 @@ export default function RegisterView() {
   const [certCompany, setCertCompany] = useState<string>("");
 
   async function submit() {
-    if (!business || !label || !cert) return setError("Business name, label photo and certificate photo are required.");
+    if (!business.trim()) return setError("Business name is required.");
+    const missing = [["front", front], ["back", back], ["side", side]].filter(([, f]) => !f).map(([n]) => n);
+    if (missing.length) return setError(`Add the ${missing.join(", ")} photo of your product label.`);
+    if (!cert) return setError("Halal certificate photo is required.");
     setError(null);
     setBusy("Reading label… reading certificate…");
     const form = new FormData();
     form.set("business_name", business);
     form.set("state", state);
     form.set("contact_email", email);
-    form.set("label_image", label);
+    form.set("label_image", front!);
+    form.set("label_image_back", back!);
+    form.set("label_image_side", side!);
     form.set("cert_image", cert);
     try {
       const p = await api<Product>("/api/register", { form, ai: true });
@@ -161,10 +168,12 @@ export default function RegisterView() {
     );
   }
 
-  const slots = [
-    { title: "Label photo", hint: "Front and back of your pack", set: setLabel, file: label },
-    { title: "Halal certificate photo", hint: "Your JAKIM certificate", set: setCert, file: cert },
+  const views = [
+    { key: "front", title: "Front", hint: "Name and logos", set: setFront, file: front },
+    { key: "back", title: "Back", hint: "Ingredients, nutrition", set: setBack, file: back },
+    { key: "side", title: "Side", hint: "Any other printed side", set: setSide, file: side },
   ] as const;
+  const labelCount = views.filter((v) => v.file).length;
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
@@ -196,41 +205,57 @@ export default function RegisterView() {
 
       <div className="lg:col-span-7">
         <Docket title="Product docket" aside="Step 1 of 4">
+          <RequiredNote />
           <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
             <label className="sm:col-span-2">
-              <span className="line-label">Business name</span>
+              <span className="field-label">Business name<Req /></span>
               <input className="field" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label>
-              <span className="line-label">State</span>
+              <span className="field-label">State</span>
               <select className="field" value={state} onChange={(e) => setState(e.target.value)}>
                 <option value="">–</option>
                 {MY_STATES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
             <label>
-              <span className="line-label">Contact email</span>
+              <span className="field-label">Contact email</span>
               <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
           </div>
 
-          <p className="line-label mt-8">Attach two photos</p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {slots.map(({ title, hint, set, file }) => (
-              <label key={title} className={`relative flex min-h-44 cursor-pointer flex-col justify-end gap-1 overflow-hidden rounded-lg border-2 p-4 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${file ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>
-                <Upload className={`absolute left-4 top-4 text-3xl ${file ? "text-leaf-700" : "text-kraft"}`} />
-                {file && (
-                  <span aria-hidden="true" className="stamp display absolute right-3 top-4 rounded-md border-[3px] border-double border-leaf-700 px-2.5 py-1 text-sm font-extrabold uppercase tracking-[0.14em] text-leaf-700">
-                    Attached
-                  </span>
-                )}
-                <span className="display text-lg font-extrabold leading-tight tracking-[-0.01em] text-leaf-900">{title}</span>
-                <span className="break-all text-sm text-ink-soft">{file ? file.name : hint}</span>
-                {!file && <span className="text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB</span>}
-                <input type="file" accept="image/*" className="sr-only" onChange={(e) => set(e.target.files?.[0] ?? null)} />
+          <div className="mt-8 flex items-baseline justify-between gap-3">
+            <p className="field-label">Product label photos<Req /></p>
+            <p className={`text-sm font-bold ${labelCount === 3 ? "text-leaf-700" : "text-ink-soft"}`} aria-live="polite">{labelCount} of 3 added</p>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {views.map(({ key, title, hint, set, file }) => (
+              <label key={key} className={`relative flex min-h-40 cursor-pointer flex-col justify-end gap-0.5 overflow-hidden rounded-lg border-2 p-3 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${file ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>
+                <span aria-hidden="true" className={`absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded border-2 text-base ${file ? "border-leaf-800 bg-leaf-800 text-pandan" : "border-kraft/80 bg-white/60 text-transparent"}`}>
+                  <Check />
+                </span>
+                <Upload className={`absolute left-3 top-3 text-2xl ${file ? "text-leaf-700" : "text-kraft"}`} />
+                <span className="display text-base font-extrabold leading-tight tracking-[-0.01em] text-leaf-900">{title}</span>
+                <span className="break-all text-xs leading-snug text-ink-soft">{file ? file.name : hint}</span>
+                <input type="file" accept="image/*" className="sr-only" aria-label={`${title} of the product label`} onChange={(e) => set(e.target.files?.[0] ?? null)} />
               </label>
             ))}
           </div>
+          <p className="mt-2 text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB each. Printed details are often on the back or side.</p>
+
+          <p className="field-label mt-7">Halal certificate photo<Req /></p>
+          <label className={`relative mt-3 flex min-h-40 cursor-pointer flex-col justify-end gap-1 overflow-hidden rounded-lg border-2 p-4 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${cert ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>
+            <Upload className={`absolute left-4 top-4 text-3xl ${cert ? "text-leaf-700" : "text-kraft"}`} />
+            {cert && (
+              <span aria-hidden="true" className="stamp display absolute right-3 top-4 rounded-md border-[3px] border-double border-leaf-700 px-2.5 py-1 text-sm font-extrabold uppercase tracking-[0.14em] text-leaf-700">
+                Attached
+              </span>
+            )}
+            <span className="display text-lg font-extrabold leading-tight tracking-[-0.01em] text-leaf-900">Halal certificate photo</span>
+            <span className="break-all text-sm text-ink-soft">{cert ? cert.name : "Your JAKIM certificate"}</span>
+            {!cert && <span className="text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB</span>}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Halal certificate photo" onChange={(e) => setCert(e.target.files?.[0] ?? null)} />
+          </label>
 
           <div className="mt-7 space-y-4">
             <ErrorBox error={error} />

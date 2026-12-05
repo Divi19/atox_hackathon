@@ -6,7 +6,7 @@ import { api, type CaseView, type Product } from "@/lib/api";
 import { ArrowRight } from "@/components/icons";
 import Link from "next/link";
 import { Docket } from "@/components/shell";
-import { Button, ErrorBox, Loading, PageTitle, Steps } from "@/components/ui";
+import { Button, ErrorBox, Loading, PageTitle, Req, RequiredNote, Steps } from "@/components/ui";
 
 export default function View() {
   const { productId } = useParams<{ productId: string }>()!;
@@ -59,10 +59,11 @@ export default function View() {
       </div>
       {hasBuyer && (
         <div className="mt-8 max-w-2xl">
-          <Docket title="Buyer details" aside="Optional but helpful">
+          <Docket title="Buyer details">
+            <RequiredNote />
             <div className="mt-6 space-y-6">
               <label className="block">
-                <span className="field-label">Destination</span>
+                <span className="field-label">Destination<Req /></span>
                 <select className="field" value={dest} onChange={(e) => setDest(e.target.value)}>
                   <option value="ID">Indonesia (Jakarta, Tanjung Priok)</option>
                   <option value="SG">Singapore</option>

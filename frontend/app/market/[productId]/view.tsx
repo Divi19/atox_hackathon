@@ -81,45 +81,77 @@ export default function View() {
 
       {market && (
         <Card>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Where to sell (HS {market.hs4})</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Where should you sell?</h2>
+            <span className="text-sm font-semibold text-ink-soft">HS {market.hs4}</span>
             {market.is_sample && <Tag kind="SAMPLE DATA" />}
           </div>
           {market.no_trade_data ? <p className="mt-2 text-sm">{market.message}</p> : (
             <>
-              {market.explanation && <p className="mt-2 text-sm text-ink-soft">{market.explanation.summary}</p>}
-              <div className="mt-4 space-y-3">
-                {market.rows.map((r) => {
-                  const line = market.explanation?.per_country.find((p) => p.country === r.country)?.one_line;
-                  const greyed = !r.recommendable;
-                  return (
-                    <div key={r.country} className={greyed ? "opacity-50" : ""}>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">
-                          {COUNTRY[r.country]}
-                          {r.comparison_only && <span className="ml-2 text-xs text-ink-mute">comparison only</span>}
-                          {r.not_yet_verified && <span className="ml-2 text-xs text-ink-mute">not yet verified</span>}
-                          {market.explanation?.recommended_country === r.country && <span className="ml-2 rounded-full bg-leaf-800 px-2 py-0.5 text-xs text-white">Recommended</span>}
+              {market.explanation && <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink-soft">{market.explanation.summary}</p>}
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[...market.rows].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((r, i) => {
+                  const line = market.explanation?.per_country.find((pc) => pc.country === r.country)?.one_line;
+                  const isRec = market.explanation?.recommended_country === r.country;
+                  const pickable = ["ID", "SG"].includes(r.country);
+                  const on = country === r.country;
+                  const score = r.score ?? 0;
+                  const C = 2 * Math.PI * 30;
+                  const body = (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={`display flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${isRec ? "bg-pandan text-leaf-950" : "bg-leaf-800 text-pandan"}`}>{i + 1}</span>
+                        {isRec ? <span className="rounded-full bg-pandan px-2.5 py-0.5 text-xs font-extrabold text-leaf-950">Recommended</span>
+                          : r.comparison_only ? <span className="text-xs font-bold text-ink-mute">Comparison only</span>
+                          : r.not_yet_verified ? <span className="text-xs font-bold text-ink-mute">Not yet verified</span> : null}
+                      </div>
+                      <div className="mt-3 flex items-center gap-4">
+                        <svg viewBox="0 0 72 72" className="h-[4.5rem] w-[4.5rem] shrink-0 -rotate-90" aria-hidden="true">
+                          <circle cx="36" cy="36" r="30" fill="none" strokeWidth="7" className={isRec ? "stroke-white/15" : "stroke-kraft/25"} />
+                          <circle cx="36" cy="36" r="30" fill="none" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(score / 100) * C} ${C}`} className={isRec ? "stroke-pandan" : "stroke-leaf-600"} />
+                        </svg>
+                        <div className="min-w-0">
+                          <p className="display text-2xl font-extrabold leading-none tracking-[-0.02em]">{COUNTRY[r.country]}</p>
+                          <p className={`mt-1 text-sm font-bold ${isRec ? "text-pandan" : "text-leaf-700"}`}>
+                            <span className="display text-xl tnum">{r.score ?? "–"}</span> / 100
+                          </p>
+                        </div>
+                      </div>
+                      {line && <p className={`mt-3 text-sm leading-snug ${isRec ? "text-pandan-soft" : "text-ink-soft"}`}>{line}</p>}
+                      <p className={`mt-2 text-xs font-semibold ${isRec ? "text-pandan-soft" : "text-ink-mute"}`}>Imports {musd(r.imports_world_usd)} ({r.data_year ?? "–"})</p>
+                      {r.factors.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {r.factors.map((f) => (
+                            <span key={f.factor} title={`Weight ${f.weight}`} className={`rounded px-1.5 py-0.5 text-xs font-semibold ${isRec ? "bg-white/10 text-pandan-soft" : "bg-kraft/20 text-ink-soft"}`}>
+                              {f.label} {f.missing ? "n/a" : f.score}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {pickable && (
+                        <span className={`mt-3 flex items-center gap-2 text-sm font-bold ${isRec ? "text-white" : "text-leaf-800"}`}>
+                          <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border-2 text-sm ${on ? "border-pandan bg-pandan text-leaf-950" : isRec ? "border-pandan/70" : "border-leaf-700"}`}>{on && <Check />}</span>
+                          {on ? "Selected" : "Choose this market"}
                         </span>
-                        <span className="font-mono">{r.score ?? "–"}</span>
-                      </div>
-                      <div className="mt-1 h-2.5 rounded-full bg-kraft/25"><div className="h-2.5 rounded-full bg-leaf-600" style={{ width: `${r.score ?? 0}%` }} /></div>
-                      <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-mute">
-                        {r.factors.map((f) => <span key={f.factor}>{f.label} ({f.weight}): {f.missing ? "data missing" : f.score}</span>)}
-                        <span>· imports {musd(r.imports_world_usd)} ({r.data_year ?? "–"})</span>
-                      </div>
-                      {line && <p className="text-xs text-ink-soft">{line}</p>}
-                    </div>
+                      )}
+                    </>
+                  );
+                  const base = `flex h-full flex-col rounded-lg border-2 p-4 text-left ${isRec ? "leaf-ground on-leaf border-leaf-900 text-white" : "border-kraft/40 bg-white/50 text-ink"} ${r.recommendable ? "" : "opacity-70"}`;
+                  return (
+                    <li key={r.country}>
+                      {pickable ? (
+                        <button type="button" aria-pressed={on} onClick={() => { setCountry(r.country); setBuyers(null); setDrafts([]); }}
+                          className={`${base} w-full transition hover:-translate-y-0.5 ${on ? "ring-4 ring-pandan" : "hover:border-leaf-700"}`}>{body}</button>
+                      ) : <div className={base}>{body}</div>}
+                    </li>
                   );
                 })}
-              </div>
-              <p className="mt-3 text-xs text-ink-mute">Source: UN Comtrade (cached{market.fetched ? `, fetched ${market.fetched}` : ""}). Scores computed by code; AI only explains them.</p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium">Choose country:</span>
-                {["ID", "SG"].map((c) => (
-                  <Button key={c} variant={country === c ? "primary" : "secondary"} onClick={() => { setCountry(c); setBuyers(null); setDrafts([]); }}>{COUNTRY[c]}</Button>
-                ))}
-                <Button variant="secondary" onClick={matchBuyers} disabled={!country || !!busy}>Find buyers <ArrowRight className="text-base" /></Button>
+              </ul>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-kraft/50 pt-5">
+                <p className="max-w-2xl text-xs text-ink-mute">Source: UN Comtrade (cached{market.fetched ? `, fetched ${market.fetched}` : ""}). Scores computed by code; AI only explains them.</p>
+                <Button onClick={matchBuyers} disabled={!country || !!busy}>
+                  {country ? `Find buyers in ${COUNTRY[country]}` : "Choose a market first"} <ArrowRight className="text-base" />
+                </Button>
               </div>
             </>
           )}

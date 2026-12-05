@@ -3,9 +3,8 @@
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, MY_STATES, type CaseView, type PoolView, type SailingOption } from "@/lib/api";
-import { Cross } from "@/components/icons";
 import { Docket } from "@/components/shell";
-import { Button, Card, ErrorBox, fmtDate, Loading, myr, PageTitle, Steps, Tag, usd } from "@/components/ui";
+import { Button, Card, ErrorBox, fmtDate, Loading, PageTitle, Req, RequiredNote, Steps, Tag, usd } from "@/components/ui";
 
 const PALETTE = ["bg-[#2f7f9c]", "bg-kraft", "bg-[#7a5ab0]", "bg-[#c0577a]", "bg-[#6f8f1f]", "bg-[#0f7f86]", "bg-[#a14fa0]", "bg-[#d4772a]"];
 
@@ -15,23 +14,76 @@ function isoPlus(days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-function Container({ option, colors }: { option: SailingOption; colors: Record<string, string> }) {
+// A 20ft container seen from the side: steel frame, corner castings, cargo bay with pallets on a wooden base,
+// and the door end. Hovering or focusing a pallet (or a member in the list) lifts that SME's pallets and dims the rest.
+function Container({ option, colors, port, hover, setHover }: {
+  option: SailingOption; colors: Record<string, string>; port: string; hover: string | null; setHover: (id: string | null) => void;
+}) {
   return (
-    <div>
-      <div className="relative block w-full max-w-[34rem] rounded-md bg-[#d9d4c5] p-3 pr-5 shadow-[0_18px_30px_-16px_rgb(12_51_36/0.55)]">
-      <div className="corrugated pointer-events-none absolute inset-0 rounded-md" />
-      <div className="relative grid w-full grid-cols-5 gap-1.5 rounded bg-leaf-950 p-2">
-        {option.layout.map((s) => (
-          <div key={s.slot} title={s.sme ?? "empty"}
-            className={`flex aspect-[4/3] min-w-0 flex-col items-center justify-center overflow-hidden rounded text-center text-[10px] leading-tight ${
-              s.sme_id ? `${s.is_user ? "bg-sambal ring-2 ring-white/80" : colors[s.sme_id]} text-white` : "border-2 border-dashed border-leaf-600/70 text-leaf-400"}`}>
-            {s.sme_id ? <><span className="font-semibold">{s.is_user ? "YOU" : s.sme?.split(" ")[0]}</span>{s.is_simulated && <span className="opacity-80">simulated</span>}</> : "empty"}
+    <figure>
+      <div className="drop-shadow-[0_22px_22px_rgb(12_51_36/0.35)]">
+        <div className="relative rounded-xl bg-[#c9c3b1] p-3">
+          <div className="corrugated pointer-events-none absolute inset-0 rounded-xl opacity-60" />
+          {["left-1 top-1", "right-1 top-1", "bottom-1 left-1", "bottom-1 right-1"].map((c) => (
+            <span key={c} aria-hidden="true" className={`absolute ${c} h-3.5 w-3.5 rounded-[3px] bg-[#7d775f] shadow-inner`} />
+          ))}
+          <div className="relative flex items-stretch gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex items-center justify-between px-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#4f4a3a]">
+                <span>HalalShip · 20G1</span>
+                <span>Port Klang to {port}</span>
+              </div>
+              <div className="relative grid grid-cols-5 gap-2.5 rounded-md bg-leaf-950 p-3 shadow-[inset_0_6px_14px_rgb(0_0_0/0.55)] sm:gap-3 sm:p-4">
+                {option.layout.map((s) => {
+                  const id = s.sme_id;
+                  const dimmed = hover !== null && id !== hover;
+                  const lifted = hover !== null && id === hover;
+                  if (!id) {
+                    return (
+                      <div key={s.slot} className="flex aspect-[4/3] items-center justify-center rounded border-2 border-dashed border-leaf-600/60 text-[11px] font-semibold uppercase tracking-wide text-leaf-400/80">
+                        empty
+                      </div>
+                    );
+                  }
+                  const label = s.is_user ? "YOU" : s.sme?.split(" ")[0];
+                  return (
+                    <button key={s.slot} type="button"
+                      aria-label={`${s.is_user ? "Your pallet" : s.sme}${s.is_simulated ? ", simulated" : ""}`}
+                      onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)}
+                      onFocus={() => setHover(id)} onBlur={() => setHover(null)}
+                      className={`relative flex aspect-[4/3] min-w-0 flex-col rounded text-white outline-none transition duration-200 ease-out focus-visible:ring-4 focus-visible:ring-pandan ${dimmed ? "scale-95 opacity-35 saturate-50" : ""} ${lifted ? "z-10 -translate-y-2 scale-[1.06]" : ""}`}>
+                      <span style={{ animationDelay: `${s.slot * 45}ms` }} className="pack-in flex h-full min-h-0 flex-col">
+                        <span className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-t-[5px] px-1 text-center ${s.is_user ? "bg-sambal" : colors[id]} ${lifted ? "shadow-[0_14px_22px_-6px_rgb(0_0_0/0.6)] ring-2 ring-white" : "ring-1 ring-black/20"}`}>
+                          <span aria-hidden="true" className="absolute inset-y-0 left-[28%] w-1.5 bg-black/20" />
+                          <span aria-hidden="true" className="absolute inset-y-0 right-[28%] w-1.5 bg-black/20" />
+                          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/25 to-transparent" />
+                          <span className="relative max-w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">{label}</span>
+                          {s.is_simulated && <span className="relative text-[9px] font-semibold uppercase tracking-wider opacity-80">sample</span>}
+                        </span>
+                        <span aria-hidden="true" className="flex h-2 items-end justify-between rounded-b-[3px] bg-[#a47c44] px-1 shadow-[0_2px_0_rgb(0_0_0/0.35)]">
+                          <i className="mb-px h-1 w-3 rounded-sm bg-black/30" /><i className="mb-px h-1 w-3 rounded-sm bg-black/30" /><i className="mb-px h-1 w-3 rounded-sm bg-black/30" />
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div aria-hidden="true" className="relative hidden w-[4.5rem] shrink-0 grid-cols-2 gap-px self-stretch overflow-hidden rounded-r-md bg-[#8d8771] p-1 sm:grid">
+              {[0, 1].map((d) => (
+                <div key={d} className="relative rounded-sm bg-[#bdb7a4]">
+                  <span className="absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-[#7d775f]" />
+                  <span className="absolute inset-y-1 left-[30%] w-px bg-[#7d775f]/70" />
+                  <span className="absolute inset-y-1 right-[30%] w-px bg-[#7d775f]/70" />
+                  <span className={`absolute top-1/2 h-5 w-1.5 -translate-y-1/2 rounded bg-[#4f4a3a] ${d === 0 ? "right-0.5" : "left-0.5"}`} />
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
+        </div>
       </div>
-      </div>
-      <p className="mt-1 text-xs text-ink-mute">20ft container, 10 pallet slots · schematic, not to scale</p>
-    </div>
+      <figcaption className="mt-3 text-xs text-ink-soft">20ft container, 10 pallet slots · schematic, not to scale. Hover a pallet to see whose it is.</figcaption>
+    </figure>
   );
 }
 
@@ -49,7 +101,7 @@ export default function View() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [sent, setSent] = useState<Record<string, string>>({});
+  const [hover, setHover] = useState<string | null>(null);
 
   useEffect(() => {
     api<CaseView>(`/api/export-cases/${caseId}`).then((c) => {
@@ -103,20 +155,10 @@ export default function View() {
     }
   }
 
-  async function send(sme_id: string, subject: string, body: string) {
-    if (!pool) return;
-    try {
-      const r = await api<{ sent_to: string }>(`/api/pool/${pool.pool.id}/messages/send`, { body: { sme_id, subject, body } });
-      setSent({ ...sent, [sme_id]: `Sent to demo inbox (${r.sent_to})` });
-    } catch (e) {
-      setSent({ ...sent, [sme_id]: `Failed: ${(e as Error).message}` });
-    }
-  }
-
   const rec = pool?.recommendation;
   const option = pool?.options.find((o) => o.sailing_id === selected) ?? pool?.options[0];
-  const userRow = option?.cost_per_sme.find((c) => pool?.members.find((m) => m.sme_id === c.sme_id)?.is_user);
   const port = caseView?.case.destination === "SG" ? "Singapore" : "Jakarta (Tanjung Priok)";
+  const memberInfo = (id: string) => pool?.members.find((m) => m.sme_id === id);
 
   return (
     <div className="space-y-8">
@@ -126,20 +168,21 @@ export default function View() {
       </PageTitle>
 
       <Docket title="Your shipment" aside="Step 4 of 4">
-        <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-3">
-          <label><span className="field-label">Pallets</span>
+        <RequiredNote />
+        <div className="mt-5 grid gap-x-6 gap-y-6 sm:grid-cols-3">
+          <label><span className="field-label">Pallets<Req /></span>
             <select className="field" value={pallets} onChange={(e) => setPallets(Number(e.target.value))}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}
             </select></label>
-          <label><span className="field-label">Pickup state</span>
+          <label><span className="field-label">Pickup state<Req /></span>
             <select className="field" value={pickupState} onChange={(e) => setPickupState(e.target.value)}>
               {MY_STATES.map((s) => <option key={s}>{s}</option>)}
             </select></label>
-          <label><span className="field-label">Ready date</span>
-            <input type="date" className="field" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} /></label>
+          <label><span className="field-label">Ready date<Req /></span>
+            <input type="date" required className="field" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} /></label>
           <label className="sm:col-span-2"><span className="field-label">Pickup address</span>
             <input className="field" value={pickupAddress} onChange={(e) => setPickupAddress(e.target.value)} /></label>
-          <label><span className="field-label">Storage</span>
+          <label><span className="field-label">Storage<Req /></span>
             <select className="field" value={storage} onChange={(e) => setStorage(e.target.value)}>
               <option>ambient</option><option>chilled</option><option>frozen</option>
             </select></label>
@@ -153,120 +196,103 @@ export default function View() {
 
       {busy && <Loading text={busy} />}
       <ErrorBox error={error} />
-      {notice && <div className="rounded-lg border border-kraft/70 bg-sheet p-4 text-sm">{notice}</div>}
+      {notice && <div className="rounded-lg border-2 border-kraft/60 bg-kraft-soft/60 p-4 text-sm">{notice}</div>}
 
       {pool && option && (
         <>
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Pick a sailing <Tag kind="SIMULATED" /></h2>
+              <h2 className="display flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Pick a sailing <Tag kind="SIMULATED" /></h2>
               <Button onClick={schedule} disabled={!!busy}>{rec ? "Re-run scheduling agent" : "Find best sailing"}</Button>
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
               {pool.options.map((o) => {
                 const isRec = rec?.recommended_sailing_id === o.sailing_id;
+                const on = selected === o.sailing_id;
                 return (
-                  <button key={o.sailing_id} onClick={() => setSelected(o.sailing_id)}
-                    className={`rounded-lg border p-3 text-left ${selected === o.sailing_id ? "border-leaf-700 ring-2 ring-pandan" : "border-kraft/40"}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold">{o.sailing_id}</span>
-                      {isRec && <span className="rounded-full bg-leaf-800 px-2 py-0.5 text-xs text-white">Recommended</span>}
+                  <button key={o.sailing_id} type="button" onClick={() => setSelected(o.sailing_id)} aria-pressed={on}
+                    className={`rounded-lg border-2 bg-white/50 p-4 text-left transition hover:-translate-y-0.5 hover:bg-white/80 ${on ? "border-leaf-700 ring-4 ring-pandan/70" : "border-kraft/40"}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="display text-xl font-extrabold tracking-[-0.01em] text-leaf-900">{o.sailing_id}</span>
+                      {isRec && <span className="rounded-full bg-leaf-800 px-2.5 py-0.5 text-xs font-bold text-white">Recommended</span>}
                     </div>
-                    <p className="text-xs text-ink-soft">Cutoff {fmtDate(o.cutoff_date)} · ETD {fmtDate(o.etd)} · ETA {fmtDate(o.eta)}</p>
-                    <div className="mt-2 h-3 rounded-full bg-kraft/25">
+                    <p className="mt-1 text-sm text-ink-soft">Cutoff {fmtDate(o.cutoff_date)} · ETD {fmtDate(o.etd)} · ETA {fmtDate(o.eta)}</p>
+                    <div className="mt-3 h-3 overflow-hidden rounded-full bg-kraft/25">
                       <div className="h-3 rounded-full bg-leaf-600" style={{ width: `${o.utilisation * 100}%` }} />
                     </div>
-                    <p className="mt-1 text-sm font-medium">{o.pallets_loaded}/{o.capacity_pallets} pallets · {usd(o.cost_per_pallet_usd)}/pallet</p>
-                    {o.excluded.length > 0 && (
-                      <ul className="mt-1 text-xs text-ink-mute">
-                        {o.excluded.map((e) => <li key={e.sme_id} className="flex items-start gap-1"><Cross className="mt-0.5 shrink-0 text-sm text-sambal-deep" /> {e.sme}: {e.reason_text}</li>)}
-                      </ul>
-                    )}
+                    <p className="mt-2 text-base font-bold text-ink">{o.pallets_loaded}/{o.capacity_pallets} pallets · {usd(o.cost_per_pallet_usd)}/pallet</p>
                   </button>
                 );
               })}
             </div>
-          </Card>
 
-          <div className="grid gap-8 lg:grid-cols-2">
-            <Card>
-              <h2 className="mb-3 display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Container arrangement · {option.sailing_id}</h2>
-              <Container option={option} colors={colors} />
-              <ul className="mt-3 flex flex-wrap gap-3 text-xs">
-                {option.loaded.map((l) => (
-                  <li key={l.sme_id} className="flex items-center gap-1.5">
-                    <span className={`h-3 w-3 rounded ${l.is_user ? "bg-sambal" : colors[l.sme_id]}`} />
-                    {l.is_user ? `You (${l.sme})` : l.sme} · {l.pallets}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-            {rec ? (
-              <Card>
-                <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Scheduling agent: {rec.recommended_sailing_id}</h2>
-                {rec.adjusted_by_rules && (
-                  <p className="mt-1 rounded bg-[#fbf3e2] p-2 text-xs text-[#5e410c]">Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The agent&apos;s explanation below was written for its own pick ({rec.agent_recommended_sailing_id}).</p>
-                )}
-                <p className="mt-2 text-sm text-ink-soft">{rec.rationale}</p>
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{rec.tradeoffs.map((t) => <li key={t}>{t}</li>)}</ul>
-                <h3 className="mt-4 text-sm font-semibold">Plan per SME</h3>
-                <ul className="mt-1 text-sm">
-                  {rec.assignments.map((a) => (
-                    <li key={a.sme_id} className="flex justify-between border-b border-kraft/40 py-1">
-                      <span>{a.sme}</span><span className="text-ink-soft">{a.sailing_id ?? "not this round"} {a.note && <span className="text-xs text-ink-mute">· {a.note}</span>}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            ) : (
-              <Card><p className="text-sm text-ink-soft">Press <b>Find best sailing</b> to let the scheduling agent compare S1–S3 and explain the trade-off.</p></Card>
-            )}
-          </div>
+            <div className="mt-6 border-t-2 border-dashed border-kraft/50 pt-5">
+              {rec ? (
+                <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+                  <div>
+                    <h3 className="field-label">Why {rec.recommended_sailing_id}</h3>
+                    <p className="mt-2 text-base leading-relaxed text-ink">{rec.rationale}</p>
+                    {rec.adjusted_by_rules && (
+                      <p className="mt-3 rounded-md bg-[#f7d678]/50 p-3 text-sm text-[#4d3508]">
+                        Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The explanation above was written for its own pick ({rec.agent_recommended_sailing_id}).
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="field-label">Trade-offs</h3>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-base text-ink">{rec.tradeoffs.map((t) => <li key={t}>{t}</li>)}</ul>
+                    <h3 className="field-label mt-5">Plan per SME</h3>
+                    <ul className="mt-2 text-sm">
+                      {rec.assignments.map((a) => (
+                        <li key={a.sme_id} className="flex justify-between gap-3 border-b border-kraft/40 py-1.5">
+                          <span className="font-semibold text-ink">{a.sme}</span>
+                          <span className="text-right text-ink-soft">{a.sailing_id ?? "not this round"}{a.note && <span className="text-xs text-ink-mute"> · {a.note}</span>}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-base text-ink-soft">Press <b>Find best sailing</b> and the scheduling agent compares the sailings and explains the trade-off here.</p>
+              )}
+            </div>
+          </Card>
 
           <Card>
-            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Cost on {option.sailing_id}: alone vs pooled <Tag kind="INDICATIVE" /></h2>
-            {userRow && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {[["Own 20ft container", userRow.alone_own_20ft_usd, userRow.alone_own_20ft_myr], ["Shared container (LCL) estimate", userRow.alone_lcl_usd, userRow.alone_lcl_myr], ["HalalShip pool", userRow.pooled_usd, userRow.pooled_myr]].map(([l, u, m]) => (
-                  <div key={l as string} className="rounded-lg bg-kraft-soft/70 p-3">
-                    <p className="text-xs text-ink-mute">{l as string}</p>
-                    <p className="text-xl font-semibold">{usd(u as number)}</p>
-                    <p className="text-xs text-ink-mute">{myr(m as number | undefined)}</p>
-                  </div>
-                ))}
+            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Container arrangement · {option.sailing_id}</h2>
+            <div className="mt-5 grid items-start gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-8">
+                <Container option={option} colors={colors} port={port} hover={hover} setHover={setHover} />
               </div>
-            )}
-            <table className="mt-4 w-full text-sm">
-              <thead><tr className="text-left text-xs text-ink-mute"><th>SME</th><th>Pallets</th><th>Own 20ft</th><th>LCL estimate</th><th>Pooled</th></tr></thead>
-              <tbody>
-                {option.cost_per_sme.map((c) => (
-                  <tr key={c.sme_id} className="border-t border-kraft/40">
-                    <td className="py-1">{c.name}</td><td>{c.pallets}</td><td>{usd(c.alone_own_20ft_usd)}</td><td>{usd(c.alone_lcl_usd)}</td><td className="font-medium">{usd(c.pooled_usd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-2 text-xs text-ink-mute">{pool.cost_note}{pool.usd_myr ? ` MYR at ${pool.usd_myr} (indicative).` : ""}</p>
+              <div className="lg:col-span-4">
+                <h3 className="field-label">Who is in this container</h3>
+                <ul className="mt-3 space-y-2">
+                  {option.loaded.map((l) => {
+                    const m = memberInfo(l.sme_id);
+                    const on = hover === l.sme_id;
+                    return (
+                      <li key={l.sme_id} tabIndex={0}
+                        onMouseEnter={() => setHover(l.sme_id)} onMouseLeave={() => setHover(null)}
+                        onFocus={() => setHover(l.sme_id)} onBlur={() => setHover(null)}
+                        className={`flex items-start gap-3 rounded-lg border-2 p-3 outline-none transition focus-visible:ring-4 focus-visible:ring-pandan ${on ? "border-leaf-700 bg-white/80" : "border-kraft/30 bg-white/40"}`}>
+                        <span aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 rounded ${l.is_user ? "bg-sambal" : colors[l.sme_id]}`} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-ink">{l.is_user ? `You (${l.sme})` : l.sme}</p>
+                          <p className="text-sm text-ink-soft">
+                            {l.pallets} {l.pallets === 1 ? "pallet" : "pallets"}{m?.product ? ` · ${m.product}` : ""}
+                          </p>
+                          {m && <p className="text-xs text-ink-mute">Ready {fmtDate(m.ready_date)}</p>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-3 text-sm font-semibold text-ink-soft">
+                  {option.pallets_loaded} of {option.capacity_pallets} slots filled · {option.capacity_pallets - option.pallets_loaded} free
+                </p>
+              </div>
+            </div>
           </Card>
-
-          {rec && rec.messages.length > 0 && (
-            <Card>
-              <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Messages to affected SMEs (Bahasa Melayu)</h2>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
-                {rec.messages.map((m) => (
-                  <div key={m.sme_id} className="rounded-lg border border-kraft/40 p-3">
-                    <p className="text-xs text-ink-mute">To: {m.sme} <Tag kind="SIMULATED" /></p>
-                    <p className="font-medium">{m.subject}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{m.body}</p>
-                    <div className="mt-2 flex items-center gap-3">
-                      <Button variant="secondary" onClick={() => send(m.sme_id, m.subject, m.body)} disabled={!!sent[m.sme_id]?.startsWith("Sent")}>Send</Button>
-                      <span className="text-xs text-ink-mute">{sent[m.sme_id] ?? "Goes to the demo inbox"}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
         </>
       )}
     </div>

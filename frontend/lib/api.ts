@@ -90,6 +90,7 @@ export type Task = {
   requirement: string;
   authority: string | null;
   source_url: string | null;
+  submit_url: string | null;
   source_clause: string | null;
   card_status: "VERIFIED" | "UNVERIFIED";
   last_reviewed: string | null;
