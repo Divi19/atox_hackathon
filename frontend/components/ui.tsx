@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { API_URL, getUseCached, setUseCached } from "@/lib/api";
 import { Check, LeafMark, Warn } from "@/components/icons";
 
@@ -180,8 +180,21 @@ const NAV = [
   ["Pricing", "#start"],
 ] as const;
 
+// usePathname is request-time data, so it lives in its own component under Suspense and the header shell stays static.
+function HomeLinks() {
+  if (usePathname() !== "/") return null;
+  return (
+    <>
+      {NAV.map(([label, href]) => (
+        <a key={href} href={href} className="hidden rounded px-1 py-1 text-sm font-semibold text-pandan-soft no-underline transition-colors hover:text-white md:block">
+          {label}
+        </a>
+      ))}
+    </>
+  );
+}
+
 export function Header() {
-  const home = usePathname() === "/";
   return (
     <header className="leaf-ground on-leaf sticky top-0 z-40 h-16 text-white">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-5">
@@ -190,11 +203,9 @@ export function Header() {
           <span className="display text-xl font-bold tracking-[-0.02em]">HalalShip</span>
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-6">
-          {home && NAV.map(([label, href]) => (
-            <a key={href} href={href} className="hidden rounded px-1 py-1 text-sm font-semibold text-pandan-soft no-underline transition-colors hover:text-white md:block">
-              {label}
-            </a>
-          ))}
+          <Suspense fallback={null}>
+            <HomeLinks />
+          </Suspense>
           <LinkButton href="/register" className="px-4 py-2">
             Start your export
           </LinkButton>
