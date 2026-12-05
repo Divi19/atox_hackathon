@@ -131,7 +131,7 @@ export default function Home() {
           </h1>
           <div className="mt-6 lg:col-span-5 lg:mt-10">
             <p className="max-w-xl text-lg leading-relaxed text-pandan-soft">
-              Pool your pallets with other verified halal exporters into one 20ft container, on the sailing that fills it. Three AI agents handle the buyer, the paperwork and the booking.
+              Pool your pallets with other verified halal exporters into one 20ft container, on the sailing that fills it. Three AI agents find the buyer, list the paperwork and plan the sailing. Pools, sailings and rates are simulated in this demo.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/register" className="px-6 py-3.5 text-base">
