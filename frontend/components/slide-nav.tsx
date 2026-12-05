@@ -7,6 +7,14 @@ import { useEffect, useState } from "react";
 // at slide boundaries or on slides taller or shorter than the viewport.
 export function SlideNav({ ids }: { ids: string[] }) {
   const [active, setActive] = useState(ids[0]);
+  // Snap scrolling belongs to the landing page only. Tie it to this component being mounted
+  // (React drops effects when a route is hidden), not to CSS :has(), which still matches the
+  // hidden landing DOM that Next keeps alive after you navigate away.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("snap-on");
+    return () => root.classList.remove("snap-on");
+  }, []);
   useEffect(() => {
     let frame = 0;
     const update = () => {
