@@ -64,7 +64,7 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-sm font-semibold text-pandan">Use all three steps, or only the one you need.</p>
+          <p className="mt-5 text-sm font-semibold text-pandan">Try the full route in the demo. Single services are coming.</p>
         </div>
 
         <div aria-hidden="true" className="relative overflow-hidden border-t border-pandan/15 py-2">
@@ -227,7 +227,7 @@ export default function Home() {
             <span className="tnum">RM249 Market AI + RM299 Export AI + 3 pallets at RM60.</span>
           </p>
           <p className="mt-2 max-w-xl text-sm text-pandan-soft/90">
-            Freight is charged at cost. Pick one service or all three.
+            Freight is charged at cost. Single services are coming; the demo runs the full route.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
