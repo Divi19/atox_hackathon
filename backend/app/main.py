@@ -1,0 +1,46 @@
+"""HalalShip backend (PRD sections 5–7)."""
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.routers import export, market, outreach, pool, registration
+
+logging.basicConfig(level=logging.INFO)
+
+app = FastAPI(title="HalalShip API", version="0.1.0")
+settings = get_settings()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",  # Vercel preview deployments
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health():
+    """Keep-alive for cron-job.org. No DB or AI work."""
+    return {"ok": True}
+
+
+@app.get("/api/meta")
+def meta():
+    """What the frontend needs to label things honestly (no secrets)."""
+    s = get_settings()
+    from app.services.market_score import load_cache
+
+    return {
+        "demo_mode": s.demo_mode,
+        "storage": "supabase" if s.use_supabase else "memory",
+        "gemini_configured": bool(s.gemini_api_key and s.gemini_model_fast and s.gemini_model_reason),
+        "email_configured": bool(s.resend_api_key and s.demo_inbox),
+        "usd_myr": s.usd_myr_rate,
+        "comtrade_is_sample": load_cache()["_is_sample"],
+    }
+
+
+for r in (registration.router, market.router, outreach.router, export.router, pool.router):
+    app.include_router(r)
