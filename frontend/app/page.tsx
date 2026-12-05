@@ -95,7 +95,6 @@ export default function Home() {
             {[
               ["A photo of your product label", "So we can check it against the rules of the country you want to sell in."],
               ["A photo of your JAKIM halal certificate", "Checked once at sign-up. It is also what lets you share a halal-only container."],
-              ["Your country and pallet count", "Indonesia or Singapore. One to five pallets is enough to start."],
             ].map(([t, d], i) => (
               <li key={t} className="flex items-start gap-4 border-t-2 border-dashed border-kraft/70 py-5 last:border-b-2">
                 <span aria-hidden="true" className="display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf-800 text-xl font-extrabold text-pandan">{i + 1}</span>
