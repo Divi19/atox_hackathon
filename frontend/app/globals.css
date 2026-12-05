@@ -40,6 +40,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4rem;
 }
 
 body {
@@ -215,5 +216,28 @@ p {
   }
   .snap-end {
     scroll-snap-align: end;
+  }
+}
+
+/* Marquee: the route verbs drift slowly behind the hero. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 48s linear infinite;
+}
+.outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(166 212 111 / 0.28);
+}
+.rule-dash {
+  height: 0;
+  border-top: 2px dashed var(--color-kraft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
   }
 }

@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { API_URL, getUseCached, setUseCached } from "@/lib/api";
 import { Check, LeafMark, Warn } from "@/components/icons";
 
-export function Tag({ kind }: { kind: "SIMULATED" | "INDICATIVE" | "SAMPLE DATA" | "UNVERIFIED" }) {
+export function Tag({ kind }: { kind: "SIMULATED" | "INDICATIVE" | "SAMPLE DATA" | "UNVERIFIED" | "PROPOSED PRICE" }) {
   const styles: Record<string, string> = {
     SIMULATED: "bg-kraft-soft text-[#5e410c] border-kraft",
     INDICATIVE: "bg-pandan-soft text-leaf-800 border-leaf-400",
     "SAMPLE DATA": "bg-sambal-soft text-sambal-deep border-sambal/50",
     UNVERIFIED: "bg-[#fff0c2] text-[#5e4300] border-[#c9a227]",
+    "PROPOSED PRICE": "bg-kraft-soft text-[#5e410c] border-kraft",
   };
   return (
     <span className={`inline-block whitespace-nowrap rounded-sm border border-dashed px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-[0.08em] ${styles[kind]}`}>
@@ -161,18 +163,41 @@ function BackendStatus() {
   );
 }
 
-export function Header() {
+export function DemoTools() {
   return (
-    <header className="leaf-ground on-leaf text-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <BackendStatus />
+      <CachedToggle />
+    </div>
+  );
+}
+
+const NAV = [
+  ["How it works", "#route"],
+  ["Services", "#services"],
+  ["Shipping", "#ship"],
+  ["Pricing", "#start"],
+] as const;
+
+export function Header() {
+  const home = usePathname() === "/";
+  return (
+    <header className="leaf-ground on-leaf sticky top-0 z-40 h-16 text-white">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-5">
         <Link href="/" className="group flex items-center gap-2.5 text-white no-underline">
           <LeafMark className="text-[2rem] text-pandan transition-transform duration-300 group-hover:-rotate-6" />
           <span className="display text-xl font-bold tracking-[-0.02em]">HalalShip</span>
         </Link>
-        <div className="flex items-center gap-5">
-          <span className="hidden sm:inline-flex"><BackendStatus /></span>
-          <CachedToggle />
-        </div>
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-6">
+          {home && NAV.map(([label, href]) => (
+            <a key={href} href={href} className="hidden rounded px-1 py-1 text-sm font-semibold text-pandan-soft no-underline transition-colors hover:text-white md:block">
+              {label}
+            </a>
+          ))}
+          <LinkButton href="/register" className="px-4 py-2">
+            Start your export
+          </LinkButton>
+        </nav>
       </div>
     </header>
   );
