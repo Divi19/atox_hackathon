@@ -39,7 +39,7 @@ export default function Home() {
             to <span className="text-pandan">first shipment.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
-            HalalShip takes a halal-certified food SME from no buyer to a shipped container. Use the whole route, or buy one service at a time. This demo runs all three together.
+            HalalShip is built to take a halal-certified food SME from no buyer to a shipped container, as separate services you can use together or one at a time. This demo runs all three in one flow.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
@@ -64,7 +64,7 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-sm font-semibold text-pandan">Start anywhere. Pay per service.</p>
+          <p className="mt-5 text-sm font-semibold text-pandan">Start anywhere. Planned: pay per service.</p>
         </div>
 
         <div aria-hidden="true" className="relative overflow-hidden border-t border-pandan/15 py-2">
@@ -127,7 +127,7 @@ export default function Home() {
           <h2 className={`${H2} max-w-3xl`}>Start where you are stuck.</h2>
           <div className="rule-dash mt-5 w-24" />
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
-            Take the whole route or just one stage. Each stage is its own service, so you only pay for the help you need.
+            Take the whole route or just one stage. Each stage is designed as its own service, so you can pay only for the help you need once pricing is live.
           </p>
           <div className="mt-6">
             <div className="grid grid-cols-3 gap-3 text-xs font-bold uppercase tracking-[0.12em] text-pandan">
@@ -154,7 +154,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-6xl px-5 py-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className={`${H2} text-leaf-900`}>Buy one service. Or all three.</h2>
+              <h2 className={`${H2} text-leaf-900`}>One service. Or all three.</h2>
               <div className="rule-dash mt-5 w-24" />
             </div>
             <p className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
@@ -239,7 +239,7 @@ export default function Home() {
             <span className="tnum">RM249 Market AI + RM299 Export AI + 3 pallets at RM60.</span>
           </p>
           <p className="mt-2 max-w-xl text-sm text-pandan-soft/90">
-            For comparison, a halal-certification consultant charges RM5k to RM25k (FMT). Buy one service or all three, once pricing is live.
+            For comparison, a halal-certification consultant charges RM5k to RM25k (FMT). One service or all three, once pricing is live.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
