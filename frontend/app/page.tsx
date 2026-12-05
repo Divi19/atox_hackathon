@@ -1,5 +1,5 @@
 import { ContainerDemo } from "@/components/container-demo";
-import { ArrowDown, ArrowRight, Compass, LeafMark, ListCheck, Sailing } from "@/components/icons";
+import { ArrowDown, ArrowRight, Check, LeafMark } from "@/components/icons";
 import { Services } from "@/components/services";
 import { SlideNav } from "@/components/slide-nav";
 import { LinkButton, Tag } from "@/components/ui";
@@ -19,10 +19,10 @@ const LANES: { who: string; bar: string; cols: string; optional?: { text: string
   { who: "Already exporting, volume too small", bar: "Logistics AI", cols: "col-start-3 col-span-1", note: "Pool 1 to 5 pallets with other halal SMEs." },
 ];
 
-const GUARDRAILS = [
-  { icon: Compass, who: "Market AI", rule: "Nothing is sent until you approve it." },
-  { icon: ListCheck, who: "Export AI", rule: "Guidance only. Every task cites its rule." },
-  { icon: Sailing, who: "Logistics AI", rule: "Halal-certified SMEs only, checked at sign-up." },
+const PROMISES = [
+  ["Nothing is sent without your OK.", "We draft the emails to buyers. You read them and press send, or you don't."],
+  ["Every task tells you why.", "Your export checklist shows who has to act and which rule it comes from. It is guidance, not legal advice."],
+  ["Only halal-certified businesses share your container.", "Your JAKIM certificate is checked once when you sign up. Everyone else in the container passed the same check."],
 ];
 
 export default function Home() {
@@ -186,27 +186,20 @@ export default function Home() {
       {/* 6. Trust: you stay in control */}
       <section id="trust" className={`${SLIDE} leaf-ground-soft`}>
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-6">
-            <h2 className={`${H2} text-leaf-900`}>You approve every step.</h2>
+          <div className="lg:col-span-5">
+            <h2 className={`${H2} text-leaf-900`}>You stay in control.</h2>
             <div className="rule-dash mt-5 w-24" />
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-              The AI does the research and the maths. A valid JAKIM halal certificate is checked once at sign-up, we do not certify, and everyone you share a container with has passed the same check.
+            <p className="mt-5 max-w-md text-base leading-relaxed text-ink-soft sm:text-lg">
+              The software does the research and the maths. You make every decision.
             </p>
-            <div className="relative mt-10 inline-block rotate-[-2deg]">
-              <span aria-hidden="true" className="absolute -top-8 left-1/2 h-9 w-px bg-kraft" />
-              <div className="rounded-md bg-leaf-800 px-6 py-5 text-white shadow-[0_22px_34px_-18px_rgb(12_51_36/0.8)] [clip-path:polygon(10%_0,90%_0,100%_22%,100%_100%,0_100%,0_22%)]">
-                <span aria-hidden="true" className="mb-2 block h-3 w-3 rounded-full bg-paper" />
-                <p className="display text-2xl font-extrabold tracking-[-0.02em]">Verified at sign-up</p>
-              </div>
-            </div>
           </div>
-          <ul className="lg:col-span-6">
-            {GUARDRAILS.map((g) => (
-              <li key={g.who} className="flex items-start gap-4 border-t-2 border-dashed border-kraft/70 py-6 last:border-b-2">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf-800 text-xl text-pandan"><g.icon /></span>
+          <ul className="lg:col-span-7">
+            {PROMISES.map(([t, d]) => (
+              <li key={t} className="flex items-start gap-4 border-t-2 border-dashed border-kraft/70 py-6 last:border-b-2">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-leaf-800 text-xl text-pandan"><Check /></span>
                 <div>
-                  <p className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">{g.who}</p>
-                  <p className="mt-1 text-base text-ink-soft">{g.rule}</p>
+                  <p className="display text-xl font-extrabold tracking-[-0.02em] text-leaf-900 sm:text-2xl">{t}</p>
+                  <p className="mt-1 text-base text-ink-soft">{d}</p>
                 </div>
               </li>
             ))}
