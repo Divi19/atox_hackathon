@@ -14,14 +14,20 @@ const TOTAL = 10;
 
 export function ContainerDemo() {
   const [mine, setMine] = useState(3);
-  const others = OTHERS.flatMap((o) => Array.from({ length: o.pallets }, () => o));
+  // Whole shipments only: another exporter's group either fits entirely or waits for another sailing.
+  let used = mine;
+  const placed: typeof OTHERS = [];
+  const waiting: typeof OTHERS = [];
+  for (const o of OTHERS) {
+    if (used + o.pallets <= TOTAL) { placed.push(o); used += o.pallets; } else waiting.push(o);
+  }
+  const others = placed.flatMap((o) => Array.from({ length: o.pallets }, () => o));
   const slots = Array.from({ length: TOTAL }, (_, i) => {
     if (i < mine) return { kind: "you" as const };
     const o = others[i - mine];
     return o ? { kind: "other" as const, o } : { kind: "empty" as const };
   });
-  const filled = Math.min(TOTAL, mine + others.length);
-  const overflow = mine + others.length > TOTAL;
+  const filled = used;
 
   return (
     <figure className="w-full">
@@ -34,7 +40,8 @@ export function ContainerDemo() {
           <output className="tnum display w-6 text-2xl font-bold text-pandan">{mine}</output>
         </label>
         <p aria-live="polite" className="tnum text-sm text-pandan-soft">
-          {overflow ? "Over capacity: the scheduler moves the last pallets to the next sailing" : `${filled} of ${TOTAL} slots filled`}
+          {`${filled} of ${TOTAL} slots filled`}
+          {waiting.length > 0 && ` · ${waiting.map((w) => w.name).join(", ")} would need another sailing`}
         </p>
       </div>
 

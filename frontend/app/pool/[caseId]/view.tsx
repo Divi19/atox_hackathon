@@ -17,12 +17,12 @@ function isoPlus(days: number) {
 function Container({ option, colors }: { option: SailingOption; colors: Record<string, string> }) {
   return (
     <div>
-      <div className="relative inline-block rounded-md bg-[#d9d4c5] p-3 pr-5 shadow-[0_18px_30px_-16px_rgb(12_51_36/0.55)]">
+      <div className="relative block w-full max-w-[34rem] rounded-md bg-[#d9d4c5] p-3 pr-5 shadow-[0_18px_30px_-16px_rgb(12_51_36/0.55)]">
       <div className="corrugated pointer-events-none absolute inset-0 rounded-md" />
-      <div className="relative inline-grid grid-cols-5 gap-1.5 rounded bg-leaf-950 p-2">
+      <div className="relative grid w-full grid-cols-5 gap-1.5 rounded bg-leaf-950 p-2">
         {option.layout.map((s) => (
           <div key={s.slot} title={s.sme ?? "empty"}
-            className={`flex h-16 w-20 flex-col items-center justify-center rounded text-center text-[10px] leading-tight ${
+            className={`flex aspect-[4/3] min-w-0 flex-col items-center justify-center overflow-hidden rounded text-center text-[10px] leading-tight ${
               s.sme_id ? `${s.is_user ? "bg-sambal ring-2 ring-white/80" : colors[s.sme_id]} text-white` : "border-2 border-dashed border-leaf-600/70 text-leaf-400"}`}>
             {s.sme_id ? <><span className="font-semibold">{s.is_user ? "YOU" : s.sme?.split(" ")[0]}</span>{s.is_simulated && <span className="opacity-80">simulated</span>}</> : "empty"}
           </div>

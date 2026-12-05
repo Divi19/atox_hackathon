@@ -65,7 +65,7 @@ input[type="radio"] {
   accent-color: var(--color-leaf-700);
 }
 :focus-visible {
-  outline: 3px solid var(--color-leaf-400);
+  outline: 3px solid var(--color-leaf-700);
   outline-offset: 3px;
   border-radius: 6px;
 }

@@ -185,10 +185,10 @@ export default function RegisterView() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {([["Label photo (front/back)", setLabel, label], ["Halal certificate photo", setCert, cert]] as const).map(([t, set, f]) => (
-            <label key={t} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line-strong bg-paper/60 p-6 text-center transition hover:border-leaf-600 hover:bg-pandan-soft/40 focus-within:border-leaf-600">
+            <label key={t} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line-strong bg-paper/60 p-6 text-center transition hover:border-leaf-600 hover:bg-pandan-soft/40 focus-within:border-leaf-700 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700">
               <Upload className="mb-1 text-2xl text-leaf-700" /><span className="text-sm font-semibold">{t}</span>
               <span className="mt-1 text-xs text-ink-mute">{f ? f.name : "JPEG / PNG / WEBP, up to 10 MB"}</span>
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => set(e.target.files?.[0] ?? null)} />
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => set(e.target.files?.[0] ?? null)} />
             </label>
           ))}
         </div>
