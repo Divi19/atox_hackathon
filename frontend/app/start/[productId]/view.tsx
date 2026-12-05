@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type CaseView, type Product } from "@/lib/api";
-import { Button, Card, ErrorBox, Loading, Steps } from "@/components/ui";
+import { ArrowRight } from "@/components/icons";
+import { Button, Card, ErrorBox, LinkButton, Loading, Steps } from "@/components/ui";
 
 export default function View() {
   const { productId } = useParams<{ productId: string }>()!;
@@ -40,37 +40,37 @@ export default function View() {
     <div className="max-w-2xl">
       <Steps current={hasBuyer === false ? 2 : 1} />
       {product && (
-        <p className="mb-2 text-sm text-slate-600">
+        <p className="mb-2 text-sm text-ink-soft">
           {product.sme?.name} · {product.name ?? "Product"} · {product.halal_status === "verified_on_registration" ? "Halal verified on registration" : "Halal needs review"}
         </p>
       )}
-      <h1 className="text-2xl font-semibold">Do you already have a buyer abroad?</h1>
+      <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Do you already have a buyer abroad?</h1>
       <div className="mt-4 flex gap-3">
         <Button variant={hasBuyer === true ? "primary" : "secondary"} onClick={() => setHasBuyer(true)}>Yes, I have a buyer</Button>
-        <Link href={`/market/${productId}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">
-          No, help me find one →
-        </Link>
+        <LinkButton href={`/market/${productId}`} variant="secondary">
+          No, help me find one <ArrowRight className="text-base" />
+        </LinkButton>
       </div>
       {hasBuyer && (
         <Card className="mt-6 space-y-3">
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">Destination</span>
-            <select className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={dest} onChange={(e) => setDest(e.target.value)}>
+            <span className="field-label">Destination</span>
+            <select className="field" value={dest} onChange={(e) => setDest(e.target.value)}>
               <option value="ID">Indonesia (Jakarta, Tanjung Priok)</option>
               <option value="SG">Singapore</option>
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">Buyer / importer name</span>
-            <input className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} />
+            <span className="field-label">Buyer / importer name</span>
+            <input className="field" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} />
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">Buyer address</span>
-            <input className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={buyerAddress} onChange={(e) => setBuyerAddress(e.target.value)} />
+            <span className="field-label">Buyer address</span>
+            <input className="field" value={buyerAddress} onChange={(e) => setBuyerAddress(e.target.value)} />
           </label>
           <ErrorBox error={error} />
           {busy ? <Loading text="Export AI is matching Malaysian export and destination import requirements to your product… (up to 30 s)" /> : (
-            <Button onClick={createCase}>Build my export task list →</Button>
+            <Button onClick={createCase}>Build my export task list <ArrowRight className="text-base" /></Button>
           )}
         </Card>
       )}

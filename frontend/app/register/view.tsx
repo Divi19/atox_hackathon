@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, MY_STATES, type Product } from "@/lib/api";
+import { ArrowRight, Upload } from "@/components/icons";
 import { Button, Card, ErrorBox, Loading, Steps } from "@/components/ui";
 
 const FIELDS: { key: string; label: string; kind?: "list" | "date" | "number" | "select"; options?: string[] }[] = [
@@ -104,8 +105,8 @@ export default function RegisterView() {
     return (
       <div>
         <Steps current={1} />
-        <h1 className="text-2xl font-semibold">Confirm your product profile</h1>
-        <p className="mt-1 text-sm text-slate-600">{product.screen_note} Highlighted fields need your check.</p>
+        <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Confirm your product profile</h1>
+        <p className="mt-1 text-sm text-ink-soft">{product.screen_note} Highlighted fields need your check.</p>
         <div className="mt-4 grid gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -113,13 +114,13 @@ export default function RegisterView() {
                 const st = fs[f.key];
                 const flag = st?.confirm;
                 const value = f.key in edits ? edits[f.key] : toInput((product as unknown as Record<string, unknown>)[f.key], f.kind);
-                const cls = `w-full rounded-md border px-2 py-1.5 text-sm ${flag ? "border-amber-400 bg-amber-50" : "border-slate-300"}`;
+                const cls = `field ${flag ? "field-flag" : ""}`;
                 return (
                   <label key={f.key} className={f.kind === "list" ? "sm:col-span-2" : ""}>
-                    <span className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                    <span className="flex items-center gap-2 text-xs font-medium text-ink-soft">
                       {f.label}
-                      {flag && <span className="text-amber-700">· please confirm</span>}
-                      {st?.status === "missing" && <span className="text-slate-400">· not found on photo</span>}
+                      {flag && <span className="text-[#6b4a12]">· please confirm</span>}
+                      {st?.status === "missing" && <span className="text-ink-mute">· not found on photo</span>}
                     </span>
                     {f.kind === "select" ? (
                       <select className={cls} value={value} onChange={(e) => setEdits({ ...edits, [f.key]: e.target.value })}>
@@ -134,24 +135,24 @@ export default function RegisterView() {
                 );
               })}
               <label className="sm:col-span-2">
-                <span className="text-xs font-medium text-slate-600">Company name on certificate</span>
-                <input className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" value={certCompany} onChange={(e) => setCertCompany(e.target.value)} />
+                <span className="field-label">Company name on certificate</span>
+                <input className="field" value={certCompany} onChange={(e) => setCertCompany(e.target.value)} />
               </label>
             </div>
           </Card>
           <div className="space-y-4">
             <Card>
               <h3 className="text-sm font-semibold">Halal status</h3>
-              <span className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-medium ${verified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+              <span className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-medium ${verified ? "bg-pandan-soft text-leaf-800" : "bg-kraft-soft text-[#5e410c]"}`}>
                 {verified ? "Verified on registration" : "Needs review"}
               </span>
               {product.halal_reasons.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-xs text-slate-600">{product.halal_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                <ul className="mt-2 list-disc pl-5 text-xs text-ink-soft">{product.halal_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
               )}
-              <p className="mt-3 text-xs text-slate-500">{product.screen_note} Status is re-checked by code when you confirm.</p>
+              <p className="mt-3 text-xs text-ink-mute">{product.screen_note} Status is re-checked by code when you confirm.</p>
             </Card>
             <ErrorBox error={error} />
-            {busy ? <Loading text={busy} /> : <Button onClick={confirm}>Confirm and continue →</Button>}
+            {busy ? <Loading text={busy} /> : <Button onClick={confirm}>Confirm and continue <ArrowRight className="text-base" /></Button>}
           </div>
         </div>
       </div>
@@ -161,32 +162,32 @@ export default function RegisterView() {
   return (
     <div className="max-w-2xl">
       <Steps current={1} />
-      <h1 className="text-2xl font-semibold">Register your product</h1>
-      <p className="mt-1 text-sm text-slate-600">A valid JAKIM halal certificate is required to join. We check it once here; we don&apos;t certify.</p>
-      {demo && <p className="mt-2 text-xs text-slate-500">Demo SME pre-selected: Puan Aida, Aida Premium Sambal (illustrative composite). Upload the real label and certificate photos.</p>}
+      <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Register your product</h1>
+      <p className="mt-1 text-sm text-ink-soft">A valid JAKIM halal certificate is required to join. We check it once here; we don&apos;t certify.</p>
+      {demo && <p className="mt-2 text-xs text-ink-mute">Demo SME pre-selected: Puan Aida, Aida Premium Sambal (illustrative composite). Upload the real label and certificate photos.</p>}
       <Card className="mt-4 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="sm:col-span-2">
-            <span className="text-xs font-medium text-slate-600">Business name</span>
-            <input className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            <span className="field-label">Business name</span>
+            <input className="field" value={business} onChange={(e) => setBusiness(e.target.value)} />
           </label>
           <label>
-            <span className="text-xs font-medium text-slate-600">State</span>
-            <select className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={state} onChange={(e) => setState(e.target.value)}>
+            <span className="field-label">State</span>
+            <select className="field" value={state} onChange={(e) => setState(e.target.value)}>
               <option value="">–</option>
               {MY_STATES.map((s) => <option key={s}>{s}</option>)}
             </select>
           </label>
           <label>
-            <span className="text-xs font-medium text-slate-600">Contact email</span>
-            <input type="email" className="w-full rounded-md border border-slate-300 px-2 py-1.5" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <span className="field-label">Contact email</span>
+            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {([["Label photo (front/back)", setLabel, label], ["Halal certificate photo", setCert, cert]] as const).map(([t, set, f]) => (
-            <label key={t} className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 p-5 text-center hover:border-emerald-500">
-              <span className="text-sm font-medium">{t}</span>
-              <span className="mt-1 text-xs text-slate-500">{f ? f.name : "JPEG / PNG / WEBP, up to 10 MB"}</span>
+            <label key={t} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line-strong bg-paper/60 p-6 text-center transition hover:border-leaf-600 hover:bg-pandan-soft/40 focus-within:border-leaf-600">
+              <Upload className="mb-1 text-2xl text-leaf-700" /><span className="text-sm font-semibold">{t}</span>
+              <span className="mt-1 text-xs text-ink-mute">{f ? f.name : "JPEG / PNG / WEBP, up to 10 MB"}</span>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => set(e.target.files?.[0] ?? null)} />
             </label>
           ))}
