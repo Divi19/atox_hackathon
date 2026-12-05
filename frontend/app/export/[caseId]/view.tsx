@@ -180,6 +180,7 @@ export default function View() {
   const desired = useRef<Record<string, boolean>>({});
   const confirmed = useRef<Record<string, boolean>>({});
   const chains = useRef<Record<string, Promise<void>>>({});
+  const versions = useRef<Record<string, number>>({});
 
   useEffect(() => {
     api<CaseView>(`/api/export-cases/${caseId}`).then(setView).catch((e) => setError(e.message));
@@ -193,9 +194,11 @@ export default function View() {
     const done = t.status !== "done";
     if (!(id in confirmed.current)) confirmed.current[id] = t.status === "done";
     desired.current[id] = done;
+    versions.current[id] = (versions.current[id] ?? 0) + 1;
     setView((v) => (v ? patchTask(v, id, done) : v));
     inFlight.current += 1;
     chains.current[id] = (chains.current[id] ?? Promise.resolve()).then(async () => {
+      const attempt = versions.current[id];
       try {
         const want = desired.current[id];
         if (want !== confirmed.current[id]) {
@@ -203,14 +206,19 @@ export default function View() {
           confirmed.current[id] = want;
         }
       } catch (e) {
-        desired.current[id] = confirmed.current[id];
-        setView((v) => (v ? patchTask(v, id, confirmed.current[id]) : v));
+        // Revert only if the user has not ticked again since this save started; a newer tick is still queued
+        // and gets its own attempt.
+        if (versions.current[id] === attempt) {
+          desired.current[id] = confirmed.current[id];
+          setView((v) => (v ? patchTask(v, id, confirmed.current[id]) : v));
+        }
         setError((e as Error).message);
       } finally {
         inFlight.current -= 1;
         if (inFlight.current === 0) {
           confirmed.current = {};
           desired.current = {};
+          versions.current = {};
           try {
             const fresh = await api<CaseView>(`/api/export-cases/${caseId}`);
             if (inFlight.current === 0) setView(fresh);
