@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from app.config import DATA_DIR
 from app.models import RuleCard
+
+# Render deploys only backend/, so the trade cache lives in backend/data, found relative to this file (not the cwd).
+BACKEND_DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 
 WEIGHTS = {"import_demand": 25, "demand_growth": 10, "my_foothold": 15, "halal_acceptance": 25, "regulatory_friction": 25}
 FACTOR_LABELS = {"import_demand": "Import demand", "demand_growth": "Demand growth", "my_foothold": "Malaysia's foothold",
@@ -24,19 +27,20 @@ YEARS = ["2022", "2023", "2024"]
 
 @lru_cache
 def load_cache() -> dict[str, Any]:
-    p = DATA_DIR / "comtrade_cache.json"
+    p = BACKEND_DATA_DIR / "comtrade_cache.json"
     if not p.exists():
-        p = DATA_DIR / "comtrade_cache.sample.json"
+        p = BACKEND_DATA_DIR / "comtrade_cache.sample.json"
     data = json.loads(p.read_text())
     data["_is_sample"] = p.name.endswith(".sample.json")
     return data
 
 
 def _latest(series: dict[str, float | None] | None) -> tuple[str, float] | None:
-    for y in reversed(YEARS):
-        v = (series or {}).get(y)
+    """Most recent year with a non-null value (e.g. AE 2024 null → 2023). Year keys are strings."""
+    for y in sorted((series or {}).keys(), reverse=True):
+        v = series[y]
         if v is not None:
-            return y, float(v)
+            return str(y), float(v)
     return None
 
 

@@ -1,0 +1,23 @@
+{
+  "source": "PLACEHOLDER STUB built only from the sample values quoted in PRD 9.1 A (HS 2103). Replace with the real data/comtrade_cache.json; it is used automatically when present.",
+  "fetched": null,
+  "currency": "USD",
+  "hs4": {"2103": "sauces_condiments", "1905": "biscuits_bakery", "2101": "coffee_tea_mixes", "1904": "snacks",
+          "2008": "snacks", "1902": "noodles", "2106": "food_preparations", "2202": "beverages"},
+  "markets": {
+    "ID": {"2103": {"imports_world": {"2022": 122440523.0, "2023": 120387212.0, "2024": 129960066.0},
+                    "imports_from_MY": {"2022": null, "2023": null, "2024": 27694313.0},
+                    "my_exports_to": {"2022": null, "2023": null, "2024": 29316092.3}}},
+    "SG": {"2103": {"imports_world": {"2022": null, "2023": null, "2024": 197200000.0},
+                    "imports_from_MY": {"2022": null, "2023": null, "2024": 69500000.0},
+                    "my_exports_to": {"2022": null, "2023": null, "2024": null}}},
+    "BN": {"2103": {"imports_world": {"2022": null, "2023": null, "2024": 16200000.0},
+                    "imports_from_MY": {"2022": null, "2023": null, "2024": 9300000.0},
+                    "my_exports_to": {"2022": null, "2023": null, "2024": null}}},
+    "SA": {"2103": {"imports_world": {"2022": null, "2023": null, "2024": 281400000.0},
+                    "imports_from_MY": {"2022": null, "2023": null, "2024": 1800000.0},
+                    "my_exports_to": {"2022": null, "2023": null, "2024": null}}},
+    "AE": {}
+  },
+  "notes": ["Stub: SG/BN/SA values are the rounded PRD figures; years other than 2024 are null so growth shows 'data missing'."]
+}
