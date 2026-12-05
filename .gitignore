@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.local
+*.pyc
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+.next/
+out/
+frontend/.env*.local
+.venv.nosync/
+*.nosync/
+.venv
+node_modules
