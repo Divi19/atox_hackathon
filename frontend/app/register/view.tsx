@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, MY_STATES, type Product } from "@/lib/api";
 import { ArrowRight, Upload } from "@/components/icons";
+import { Docket } from "@/components/shell";
 import { Button, Card, ErrorBox, Loading, Steps } from "@/components/ui";
 
 const FIELDS: { key: string; label: string; kind?: "list" | "date" | "number" | "select"; options?: string[] }[] = [
@@ -159,42 +160,86 @@ export default function RegisterView() {
     );
   }
 
+  const slots = [
+    { title: "Label photo", hint: "Front and back of your pack", set: setLabel, file: label },
+    { title: "Halal certificate photo", hint: "Your JAKIM certificate", set: setCert, file: cert },
+  ] as const;
+
   return (
-    <div className="max-w-2xl">
-      <Steps current={1} />
-      <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Register your product</h1>
-      <p className="mt-1 text-sm text-ink-soft">A valid JAKIM halal certificate is required to join. We check it once here; we don&apos;t certify.</p>
-      {demo && <p className="mt-2 text-xs text-ink-mute">Demo SME pre-selected: Puan Aida, Aida Premium Sambal (illustrative composite). Upload the real label and certificate photos.</p>}
-      <Card className="mt-4 space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="sm:col-span-2">
-            <span className="field-label">Business name</span>
-            <input className="field" value={business} onChange={(e) => setBusiness(e.target.value)} />
-          </label>
-          <label>
-            <span className="field-label">State</span>
-            <select className="field" value={state} onChange={(e) => setState(e.target.value)}>
-              <option value="">–</option>
-              {MY_STATES.map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">Contact email</span>
-            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {([["Label photo (front/back)", setLabel, label], ["Halal certificate photo", setCert, cert]] as const).map(([t, set, f]) => (
-            <label key={t} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line-strong bg-paper/60 p-6 text-center transition hover:border-leaf-600 hover:bg-pandan-soft/40 focus-within:border-leaf-700 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700">
-              <Upload className="mb-1 text-2xl text-leaf-700" /><span className="text-sm font-semibold">{t}</span>
-              <span className="mt-1 text-xs text-ink-mute">{f ? f.name : "JPEG / PNG / WEBP, up to 10 MB"}</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => set(e.target.files?.[0] ?? null)} />
-            </label>
+    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+      <aside className="leaf-ground on-leaf rounded-3xl p-7 text-white lg:sticky lg:top-24 lg:col-span-5 lg:p-9">
+        <h1 className="display text-[clamp(2.2rem,4.4vw,3.6rem)] font-extrabold leading-[1] tracking-[-0.03em]">
+          Register <span className="text-pandan">your product.</span>
+        </h1>
+        <p className="mt-4 text-base leading-relaxed text-pandan-soft">
+          A valid JAKIM halal certificate is required to join. We check it once here; we don&apos;t certify.
+        </p>
+        <ol aria-label="Your route" className="relative mt-8 space-y-5 pl-9">
+          <span aria-hidden="true" className="absolute bottom-2 left-[9px] top-2 border-l-2 border-dashed border-kraft/80" />
+          {[
+            ["You are here", "Register", "Two photos, one minute"],
+            ["Next", "Find a market", "Market AI"],
+            ["Then", "Prepare the paperwork", "Export AI"],
+            ["Finally", "Ship together", "Logistics AI"],
+          ].map(([when, what, who], i) => (
+            <li key={what} aria-current={i === 0 ? "step" : undefined} className="relative">
+              <span aria-hidden="true" className={`absolute -left-9 top-0.5 h-5 w-5 rounded-full ${i === 0 ? "bg-pandan ring-4 ring-leaf-700" : "border-2 border-pandan/70 bg-leaf-900"}`} />
+              <p className={`display text-lg font-extrabold tracking-[-0.01em] ${i === 0 ? "text-white" : "text-pandan-soft"}`}>{what}</p>
+              <p className="text-sm text-pandan-soft/90">{i === 0 ? who : `${who}`}</p>
+              <span className="sr-only">{when}</span>
+            </li>
           ))}
-        </div>
-        <ErrorBox error={error} />
-        {busy ? <Loading text={busy} /> : <Button onClick={submit}>Read my label and certificate</Button>}
-      </Card>
+        </ol>
+        {demo && <p className="mt-7 border-t border-pandan/20 pt-4 text-xs leading-relaxed text-pandan-soft">Demo business pre-filled: Aida Premium Sambal, Kedah. Upload your own label and certificate photos.</p>}
+      </aside>
+
+      <div className="lg:col-span-7">
+        <Docket title="Product docket" aside="Step 1 of 4">
+          <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+            <label className="sm:col-span-2">
+              <span className="line-label">Business name</span>
+              <input className="line-field" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            </label>
+            <label>
+              <span className="line-label">State</span>
+              <select className="line-field" value={state} onChange={(e) => setState(e.target.value)}>
+                <option value="">–</option>
+                {MY_STATES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="line-label">Contact email</span>
+              <input type="email" className="line-field" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+          </div>
+
+          <p className="line-label mt-8">Attach two photos</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {slots.map(({ title, hint, set, file }) => (
+              <label key={title} className={`relative flex min-h-44 cursor-pointer flex-col justify-end gap-1 overflow-hidden rounded-lg border-2 p-4 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${file ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>
+                <Upload className={`absolute left-4 top-4 text-3xl ${file ? "text-leaf-700" : "text-kraft"}`} />
+                {file && (
+                  <span aria-hidden="true" className="stamp display absolute right-3 top-4 rounded-md border-[3px] border-double border-leaf-700 px-2.5 py-1 text-sm font-extrabold uppercase tracking-[0.14em] text-leaf-700">
+                    Attached
+                  </span>
+                )}
+                <span className="display text-lg font-extrabold leading-tight tracking-[-0.01em] text-leaf-900">{title}</span>
+                <span className="break-all text-sm text-ink-soft">{file ? file.name : hint}</span>
+                {!file && <span className="text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB</span>}
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => set(e.target.files?.[0] ?? null)} />
+              </label>
+            ))}
+          </div>
+
+          <div className="mt-7 space-y-4">
+            <ErrorBox error={error} />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {busy ? <Loading text={busy} /> : <Button onClick={submit}>Read my label and certificate <ArrowRight className="text-base" /></Button>}
+              <p className="max-w-[16rem] text-sm text-ink-soft">You check what we read before anything is saved.</p>
+            </div>
+          </div>
+        </Docket>
+      </div>
     </div>
   );
 }

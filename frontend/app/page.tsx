@@ -1,5 +1,5 @@
 import { ContainerDemo } from "@/components/container-demo";
-import { ArrowDown, ArrowRight, Check, LeafMark } from "@/components/icons";
+import { ArrowDown, ArrowRight, Check } from "@/components/icons";
 import { Services } from "@/components/services";
 import { SlideNav } from "@/components/slide-nav";
 import { LinkButton, Tag } from "@/components/ui";

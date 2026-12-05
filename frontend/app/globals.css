@@ -241,3 +241,82 @@ p {
     animation: none;
   }
 }
+
+/* Docket: a kraft-paper consignment form with punched edges. Used for forms you fill in. */
+.docket-wrap {
+  filter: drop-shadow(0 22px 22px rgb(12 51 36 / 0.28));
+}
+.docket {
+  --hole: 7px;
+  --pitch: 26px;
+  background-color: #f6ecd0;
+  background-image: repeating-linear-gradient(0deg, rgb(143 106 44 / 0.07) 0 1px, transparent 1px 30px);
+  -webkit-mask-image: radial-gradient(circle var(--hole) at 50% 0, #0000 97%, #000), radial-gradient(circle var(--hole) at 50% 100%, #0000 97%, #000);
+  mask-image: radial-gradient(circle var(--hole) at 50% 0, #0000 97%, #000), radial-gradient(circle var(--hole) at 50% 100%, #0000 97%, #000);
+  -webkit-mask-size: var(--pitch) 51%, var(--pitch) 51%;
+  mask-size: var(--pitch) 51%, var(--pitch) 51%;
+  -webkit-mask-position: top left, bottom left;
+  mask-position: top left, bottom left;
+  -webkit-mask-repeat: repeat-x, repeat-x;
+  mask-repeat: repeat-x, repeat-x;
+}
+
+/* Ledger fields: a ruled line to write on, not a box. */
+.line-field {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px dashed rgb(143 106 44 / 0.75);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.3rem 0.15rem 0.45rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-leaf-900);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.line-field::placeholder {
+  color: var(--color-ink-mute);
+  font-weight: 400;
+}
+.line-field:hover {
+  border-bottom-color: var(--color-leaf-700);
+}
+.line-field:focus {
+  outline: none;
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-leaf-700);
+  background-color: rgb(166 212 111 / 0.28);
+}
+.line-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-leaf-800);
+}
+
+/* A rubber stamp landing on the page. */
+@keyframes stamp {
+  from {
+    transform: rotate(-9deg) scale(1.7);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-9deg) scale(1);
+    opacity: 1;
+  }
+}
+.stamp {
+  transform: rotate(-9deg);
+  animation: stamp 0.35s var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}
