@@ -1,15 +1,24 @@
 """HalalShip backend (PRD sections 5–7)."""
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.client import init_clients
 from app.config import get_settings
 from app.routers import export, market, outreach, pool, registration
 
 logging.basicConfig(level=logging.INFO)
 
-app = FastAPI(title="HalalShip API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_clients()  # one Gemini client per GEMINI_API_KEY_n, created at startup
+    yield
+
+
+app = FastAPI(title="HalalShip API", version="0.1.0", lifespan=lifespan)
 settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
@@ -35,7 +44,7 @@ def meta():
     return {
         "demo_mode": s.demo_mode,
         "storage": "supabase" if s.use_supabase else "memory",
-        "gemini_configured": bool(s.gemini_api_key and s.gemini_model_fast and s.gemini_model_reason),
+        "gemini_configured": bool(s.gemini_api_keys and s.gemini_model_fast and s.gemini_model_reason),
         "email_configured": bool(s.resend_api_key and s.demo_inbox),
         "usd_myr": s.usd_myr_rate,
         "comtrade_is_sample": load_cache()["_is_sample"],

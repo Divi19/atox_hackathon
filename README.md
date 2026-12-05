@@ -32,7 +32,7 @@ Backend (Python 3.11+):
 ```bash
 cd backend
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env      # fill GEMINI_API_KEY, GEMINI_MODEL_FAST, GEMINI_MODEL_REASON at minimum
+cp .env.example .env      # fill GEMINI_API_KEY_1 (up to _5), GEMINI_MODEL_FAST, GEMINI_MODEL_REASON at minimum
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```
 

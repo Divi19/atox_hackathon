@@ -3,7 +3,10 @@
 - Model IDs come from GEMINI_MODEL_FAST / GEMINI_MODEL_REASON (never hard-coded).
 - Every call uses response_mime_type=application/json + response_schema=<Pydantic model>.
 - Parse into the model; on a validation error retry once with the error appended, then fail visibly.
-- Retry with exponential backoff on HTTP 429/503 (3 tries).
+- Keys come from GEMINI_API_KEY_1..5 (empty ones skipped), one client per key, created at startup.
+  On 429 RESOURCE_EXHAUSTED the call switches to the next key and retries; it fails once every key has hit 429.
+  Keys are never logged (only their position, e.g. "key 2 of 3").
+- Retry with exponential backoff on HTTP 503 (3 tries).
 - Every call is logged to ai_runs (call type, model, input hash, output, latency).
 - cached=True returns the last stored ai_runs output for the same call type + input hash.
 """
@@ -26,19 +29,64 @@ log = logging.getLogger("halalship.ai")
 T = TypeVar("T", bound=BaseModel)
 Tier = Literal["fast", "reason"]
 
-_client = None
+_clients: list = []  # one google-genai client per key, in GEMINI_API_KEY_1..5 order
+_current = 0         # index of the key in use; moves on when a key hits 429
 
 
-def _genai():
-    global _client
-    s = get_settings()
-    if not s.gemini_api_key:
-        raise HTTPException(503, "GEMINI_API_KEY is not set on the backend. Set it, or use cached results.")
-    if _client is None:
+def init_clients() -> int:
+    """Create one client per configured key (called at app startup). Returns how many keys are configured."""
+    global _clients, _current
+    keys = get_settings().gemini_api_keys
+    if keys:
         from google import genai
 
-        _client = genai.Client(api_key=s.gemini_api_key)
-    return _client
+        _clients = [genai.Client(api_key=k) for k in keys]
+    else:
+        _clients = []
+    _current = 0
+    log.info("Gemini: %d API key(s) configured", len(_clients))
+    return len(_clients)
+
+
+def _genai_clients() -> list:
+    if not _clients:
+        init_clients()
+    if not _clients:
+        raise HTTPException(503, "No Gemini API key is set on the backend (GEMINI_API_KEY_1..5). "
+                                 "Set one, or use cached results.")
+    return _clients
+
+
+def _is_exhausted(e) -> bool:
+    return getattr(e, "code", None) == 429 or getattr(e, "status", None) == "RESOURCE_EXHAUSTED"
+
+
+async def call_gemini(make):
+    """Run make(client) on the current key; on 429 RESOURCE_EXHAUSTED switch to the next key and retry.
+    Raises the last 429 error once every key has failed with it. Other errors are raised unchanged."""
+    global _current
+    from google.genai import errors
+
+    clients = _genai_clients()
+    n = len(clients)
+    tried: set[int] = set()
+    while True:
+        idx = _current % n
+        if idx in tried:  # another request already moved the pointer back to a key we tried
+            idx = next(i for i in ((idx + k) % n for k in range(n)) if i not in tried)
+        try:
+            return await make(clients[idx])
+        except errors.APIError as e:
+            if not _is_exhausted(e):
+                raise
+            tried.add(idx)
+            if len(tried) >= n:
+                log.warning("Gemini: all %d key(s) hit 429 RESOURCE_EXHAUSTED", n)
+                raise
+            nxt = next(i for i in ((idx + k) % n for k in range(1, n + 1)) if i not in tried)
+            if _current % n == idx:
+                _current = nxt
+            log.warning("Gemini: key %d of %d hit 429 RESOURCE_EXHAUSTED; switching to key %d", idx + 1, n, nxt + 1)
 
 
 def _model(tier: Tier) -> str:
@@ -83,7 +131,6 @@ async def generate(
 
     from google.genai import errors, types
 
-    client = _genai()
     model = _model(tier)
     config = types.GenerateContentConfig(
         system_instruction=system,
@@ -98,15 +145,18 @@ async def generate(
     for attempt in range(2):  # 1 try + 1 retry on a validation error
         started = time.perf_counter()
         resp = None
-        for backoff in range(3):  # 3 tries on 429/503
+        for backoff in range(3):  # 3 tries on 503; 429 switches keys inside call_gemini
             try:
-                resp = await client.aio.models.generate_content(
-                    model=model, contents=[text_prompt, *image_parts], config=config)
+                resp = await call_gemini(lambda c, p=text_prompt: c.aio.models.generate_content(
+                    model=model, contents=[p, *image_parts], config=config))
                 break
             except errors.APIError as e:
-                if e.code in (429, 503) and backoff < 2:
+                if e.code == 503 and backoff < 2:
                     await asyncio.sleep(2 ** (backoff + 1))
                     continue
+                if _is_exhausted(e):
+                    raise HTTPException(502, f"Gemini {call_type} failed: every API key hit its rate limit "
+                                             f"(429 RESOURCE_EXHAUSTED). Wait a minute or use cached results.") from e
                 raise HTTPException(502, f"Gemini {call_type} failed: {e.code} {e.message}") from e
         latency_ms = int((time.perf_counter() - started) * 1000)
         raw = resp.text if resp is not None else ""
