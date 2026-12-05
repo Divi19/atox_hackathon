@@ -235,7 +235,7 @@ export default function RegisterView() {
             <ErrorBox error={error} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {busy ? <Loading text={busy} /> : <Button onClick={submit}>Read my label and certificate <ArrowRight className="text-base" /></Button>}
-              <p className="max-w-[16rem] text-sm text-ink-soft">You check what we read before anything is saved.</p>
+              <p className="max-w-[16rem] text-sm text-ink-soft">You check and correct what we read before you continue.</p>
             </div>
           </div>
         </Docket>
