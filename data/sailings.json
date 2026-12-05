@@ -1,0 +1,28 @@
+{
+  "note": "SIMULATED sailings (PRD 9.3). Day offsets from demo day D.",
+  "port_from": "Port Klang (Westports)",
+  "port_to": "Jakarta (Tanjung Priok)",
+  "container": "20ft",
+  "capacity_pallets": 10,
+  "storage": "ambient",
+  "sailings": [
+    {
+      "id": "S1",
+      "cutoff": 4,
+      "etd": 6,
+      "eta": 9
+    },
+    {
+      "id": "S2",
+      "cutoff": 10,
+      "etd": 12,
+      "eta": 15
+    },
+    {
+      "id": "S3",
+      "cutoff": 16,
+      "etd": 18,
+      "eta": 21
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "note": "SIMULATED demo pool (PRD 9.3). Day offsets from demo day D.",
+  "members": [
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a1",
+      "sme": "Mak Teh Biscuits",
+      "product": "Biscuits",
+      "category": "biscuits_bakery",
+      "pallets": 3,
+      "ready": 3,
+      "storage": "ambient",
+      "cert_expiry": 300,
+      "shelf_life_days": 270,
+      "importer_deadline": null,
+      "state": "Johor"
+    },
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a2",
+      "sme": "Kopi Warisan Ipoh",
+      "product": "Coffee mix",
+      "category": "coffee_tea_mixes",
+      "pallets": 2,
+      "ready": 4,
+      "storage": "ambient",
+      "cert_expiry": 200,
+      "shelf_life_days": 365,
+      "importer_deadline": null,
+      "state": "Perak"
+    },
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a3",
+      "sme": "Rempah Tok Wan",
+      "product": "Spice paste",
+      "category": "sauces_condiments",
+      "pallets": 2,
+      "ready": 8,
+      "storage": "ambient",
+      "cert_expiry": 12,
+      "shelf_life_days": 180,
+      "importer_deadline": null,
+      "state": "Kelantan"
+    },
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a4",
+      "sme": "Kerepek Pak Abu",
+      "product": "Snacks",
+      "category": "snacks",
+      "pallets": 1,
+      "ready": 9,
+      "storage": "ambient",
+      "cert_expiry": 250,
+      "shelf_life_days": 120,
+      "importer_deadline": 16,
+      "state": "Perlis"
+    },
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a5",
+      "sme": "Mee Kuning Seri",
+      "product": "Noodles",
+      "category": "noodles",
+      "pallets": 2,
+      "ready": 12,
+      "storage": "ambient",
+      "cert_expiry": 400,
+      "shelf_life_days": 180,
+      "importer_deadline": null,
+      "state": "Selangor"
+    },
+    {
+      "sme_id": "00000000-0000-4000-8000-0000000000a6",
+      "sme": "Kuih Beku Delima",
+      "product": "Frozen kuih",
+      "category": "food_preparations",
+      "pallets": 2,
+      "ready": 5,
+      "storage": "frozen",
+      "cert_expiry": 300,
+      "shelf_life_days": 180,
+      "importer_deadline": null,
+      "state": "Melaka"
+    }
+  ]
+}
