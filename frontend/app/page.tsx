@@ -20,7 +20,7 @@ const LANES: { who: string; bar: string; cols: string; optional?: { text: string
 ];
 
 const PROMISES = [
-  ["Nothing is sent without your OK.", "We draft the emails to buyers. You read them and press send, or you don't."],
+  ["Nothing is sent without your OK.", "We draft the emails to buyers. You read them and press send, or you don't. In this demo, emails go to a test inbox, never to real companies."],
   ["Every task tells you why.", "Your export checklist shows who has to act and which rule it comes from. It is guidance, not legal advice."],
   ["Only halal-certified businesses share your container.", "Your JAKIM certificate is checked once when you sign up. Everyone else in the container passed the same check."],
 ];
