@@ -177,27 +177,50 @@ export default function View() {
   const [mine, setMine] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const inFlight = useRef(0);
+  const desired = useRef<Record<string, boolean>>({});
+  const confirmed = useRef<Record<string, boolean>>({});
+  const chains = useRef<Record<string, Promise<void>>>({});
 
   useEffect(() => {
     api<CaseView>(`/api/export-cases/${caseId}`).then(setView).catch((e) => setError(e.message));
   }, [caseId]);
 
-  // Optimistic: flip the tick at once, then confirm with the server. Only the last answer in a burst is applied,
-  // so quick ticking never flickers back to a stale state.
-  const toggle = useCallback(async (t: Task) => {
+  // Optimistic ticks. The box flips at once; saves are queued per task so they reach the server in order, each one
+  // sends the latest wanted state (rapid tick/untick collapses to the final state), a failure reverts to the last
+  // state the server confirmed, and once everything is idle the case is re-read so the screen matches the server.
+  const toggle = useCallback((t: Task) => {
+    const id = t.id;
     const done = t.status !== "done";
-    setView((v) => (v ? patchTask(v, t.id, done) : v));
+    if (!(id in confirmed.current)) confirmed.current[id] = t.status === "done";
+    desired.current[id] = done;
+    setView((v) => (v ? patchTask(v, id, done) : v));
     inFlight.current += 1;
-    try {
-      const fresh = await api<CaseView>(`/api/tasks/${t.id}`, { method: "PATCH", body: { user_marked_done: done } });
-      inFlight.current -= 1;
-      if (inFlight.current === 0) setView(fresh);
-    } catch (e) {
-      inFlight.current -= 1;
-      setView((v) => (v ? patchTask(v, t.id, !done) : v));
-      setError((e as Error).message);
-    }
-  }, []);
+    chains.current[id] = (chains.current[id] ?? Promise.resolve()).then(async () => {
+      try {
+        const want = desired.current[id];
+        if (want !== confirmed.current[id]) {
+          await api<CaseView>(`/api/tasks/${id}`, { method: "PATCH", body: { user_marked_done: want } });
+          confirmed.current[id] = want;
+        }
+      } catch (e) {
+        desired.current[id] = confirmed.current[id];
+        setView((v) => (v ? patchTask(v, id, confirmed.current[id]) : v));
+        setError((e as Error).message);
+      } finally {
+        inFlight.current -= 1;
+        if (inFlight.current === 0) {
+          confirmed.current = {};
+          desired.current = {};
+          try {
+            const fresh = await api<CaseView>(`/api/export-cases/${caseId}`);
+            if (inFlight.current === 0) setView(fresh);
+          } catch {
+            /* keep the optimistic view; the next action re-syncs */
+          }
+        }
+      }
+    });
+  }, [caseId]);
 
   const jump = useCallback((ruleId: string) => {
     const el = document.getElementById(`task-${ruleId}`);
