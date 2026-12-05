@@ -156,7 +156,7 @@ export default function View() {
   }
 
   if (!view) return error ? <ErrorBox error={error} /> : <Loading text="Loading export case…" />;
-  const visible = (g: CaseView["groups"][number]) => (mine ? g.tasks.filter((t) => t.who_acts === "exporter" || t.who_acts === "both" || !t.applies) : g.tasks);
+  const visible = (g: CaseView["groups"][number]) => (mine ? g.tasks.filter((t) => t.applies && (t.who_acts === "exporter" || t.who_acts === "both")) : g.tasks);
   const pct = view.progress.total ? Math.round((view.progress.done / view.progress.total) * 100) : 0;
   return (
     <div className="space-y-8">
