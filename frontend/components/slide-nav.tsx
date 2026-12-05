@@ -2,17 +2,32 @@
 
 import { useEffect, useState } from "react";
 
-// Dot rail for the landing slides; highlights the slide crossing the viewport midline,
-// so it stays correct for slides taller or shorter than the viewport.
+// Dot rail for the landing slides. The active slide is the last one whose top has
+// passed the viewport midline, recomputed on scroll and resize, so it cannot stick
+// at slide boundaries or on slides taller or shorter than the viewport.
 export function SlideNav({ ids }: { ids: string[] }) {
   const [active, setActive] = useState(ids[0]);
   useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
-    );
-    ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const mid = window.innerHeight / 2;
+      let current = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= mid) current = id;
+      }
+      setActive(current);
+    };
+    const onChange = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onChange, { passive: true });
+    window.addEventListener("resize", onChange);
+    return () => {
+      window.removeEventListener("scroll", onChange);
+      window.removeEventListener("resize", onChange);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [ids]);
   return (
     <nav aria-label="Page sections" className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
