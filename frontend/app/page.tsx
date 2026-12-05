@@ -39,7 +39,7 @@ export default function Home() {
             to <span className="text-pandan">first shipment.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
-            HalalShip is built to take a halal-certified food SME from no buyer to a shipped container. The plan is separate services, used together or one at a time. The demo today runs only the full route.
+            Find a buyer, sort the export paperwork and ship your pallets in a shared, halal-only container. Built for halal-certified Malaysian food businesses.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
@@ -64,7 +64,7 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-sm font-semibold text-pandan">Start anywhere. Planned: pay per service.</p>
+          <p className="mt-5 text-sm font-semibold text-pandan">Use all three steps, or only the one you need.</p>
         </div>
 
         <div aria-hidden="true" className="relative overflow-hidden border-t border-pandan/15 py-2">
@@ -76,48 +76,36 @@ export default function Home() {
             ))}
           </div>
         </div>
-        <a href="#why" className="absolute bottom-[4.25rem] right-5 hidden items-center gap-1.5 text-xs font-semibold text-pandan-soft no-underline hover:text-white lg:flex">
+        <a href="#route" className="absolute bottom-[4.25rem] right-5 hidden items-center gap-1.5 text-xs font-semibold text-pandan-soft no-underline hover:text-white lg:flex">
           Scroll <ArrowDown className="text-base" />
         </a>
       </section>
 
-      {/* 2. Why: the gap */}
+      {/* 2. What you need: practical start */}
       <section id="why" className={`${SLIDE} leaf-ground-soft`}>
-        <div className="mx-auto w-full max-w-6xl px-5 py-12">
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-            <div className="lg:col-span-6">
-              <h2 className={`${H2} text-leaf-900`}>Most halal SMEs never export.</h2>
-              <div className="rule-dash mt-5 w-24" />
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-                Malaysia has thousands of halal-certified SMEs and only a fraction sell abroad. Finding a buyer, learning the import rules and filling a container alone are three walls, and each one stops a different business.
-              </p>
-            </div>
-            <div className="lg:col-span-6">
-              <ul aria-label="1 in 8 halal-certified SMEs exports" className="grid grid-cols-4 gap-3">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <li key={i} className={`flex aspect-square items-center justify-center rounded-2xl text-3xl sm:text-4xl ${i === 0 ? "bg-leaf-800 text-pandan shadow-[0_18px_28px_-16px_rgb(12_51_36/0.7)]" : "border-2 border-dashed border-line-strong text-line-strong"}`}>
-                    <LeafMark />
-                  </li>
-                ))}
-              </ul>
-              <p className="display mt-4 text-2xl font-extrabold tracking-[-0.02em] text-leaf-900 sm:text-3xl">1 in 8 exports. <span className="text-ink-mute">The rest stay local.</span></p>
-            </div>
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-6">
+            <h2 className={`${H2} text-leaf-900`}>Bring two photos. We do the rest.</h2>
+            <div className="rule-dash mt-5 w-24" />
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
+              Register your product once. We read your label and halal certificate, then use them to find markets, build your export checklist and match you to a shared container.
+            </p>
           </div>
-          <dl className="mt-10 grid gap-6 border-t-2 border-dashed border-kraft/70 pt-6 sm:grid-cols-3">
+          <ol className="lg:col-span-6">
             {[
-              ["7,306", "halal-certified SMEs (2023)"],
-              ["~956", "SME halal exporters (2Q 2025)"],
-              ["Oct 2028", "Indonesia mandates halal imports"],
-            ].map(([n, l]) => (
-              <div key={n}>
-                <dt className="display text-3xl font-extrabold tracking-[-0.025em] text-leaf-800 tnum sm:text-4xl">{n}</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink-soft">{l}</dd>
-              </div>
+              ["A photo of your product label", "So we can check it against the rules of the country you want to sell in."],
+              ["A photo of your JAKIM halal certificate", "Checked once at sign-up. It is also what lets you share a halal-only container."],
+              ["Your country and pallet count", "Indonesia or Singapore. One to five pallets is enough to start."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex items-start gap-4 border-t-2 border-dashed border-kraft/70 py-5 last:border-b-2">
+                <span aria-hidden="true" className="display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf-800 text-xl font-extrabold text-pandan">{i + 1}</span>
+                <div>
+                  <p className="display text-xl font-extrabold tracking-[-0.02em] text-leaf-900 sm:text-2xl">{t}</p>
+                  <p className="mt-1 text-base text-ink-soft">{d}</p>
+                </div>
+              </li>
             ))}
-          </dl>
-          <p className="mt-4 text-xs leading-relaxed text-ink-mute">
-            Indicative: certified and exporter counts are from different years. Sources: Dewan Rakyat 2023; Malay Mail, 2Q 2025; Indonesia PP 40/2026.
-          </p>
+          </ol>
         </div>
       </section>
 
@@ -239,7 +227,7 @@ export default function Home() {
             <span className="tnum">RM249 Market AI + RM299 Export AI + 3 pallets at RM60.</span>
           </p>
           <p className="mt-2 max-w-xl text-sm text-pandan-soft/90">
-            For comparison, a halal-certification consultant charges RM5k to RM25k (FMT). One service or all three, once pricing is live.
+            Freight is charged at cost. Pick one service or all three.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
@@ -250,7 +238,7 @@ export default function Home() {
             </LinkButton>
           </div>
           <p className="mt-8 max-w-xl text-xs leading-relaxed text-pandan-soft/80">
-            Demo persona Puan Aida (Aida Premium Sambal, Kedah) is an illustrative composite. Prices are proposed, not final.
+            The demo uses a sample business, Aida Premium Sambal. Prices are proposed, not final.
           </p>
         </div>
       </section>

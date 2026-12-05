@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <div className="border-t border-pandan/20">
             <p className="mx-auto max-w-6xl px-5 py-4 text-xs leading-relaxed">
-              Runtime Terrors (MY-24) · Pools, sailings and rates are SIMULATED / INDICATIVE · Prices are proposed · AI: Gemini
+              Demo: pools, sailings and rates are simulated or indicative · Prices are proposed
             </p>
           </div>
         </footer>
