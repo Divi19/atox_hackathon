@@ -50,16 +50,24 @@ async def register(
     business_name: str = Form(...),
     state: str = Form(""),
     contact_email: str = Form(""),
-    label_image: UploadFile = File(...),
+    label_image: UploadFile = File(...),  # front of the pack
     cert_image: UploadFile = File(...),
+    label_image_back: UploadFile | None = File(None),
+    label_image_side: UploadFile | None = File(None),
     cached: bool = False,
 ):
     label_bytes, label_mime = await _read_image(label_image)
     cert_bytes, cert_mime = await _read_image(cert_image)
+    # Optional extra views of the pack. Printed fields are often on the back or side, so extraction sees all of them.
+    extra_views: list[tuple[str, bytes, str]] = []
+    for view, f in (("back", label_image_back), ("side", label_image_side)):
+        if f is not None and f.filename:
+            data, mime = await _read_image(f)
+            extra_views.append((view, data, mime))
 
     label, cert = await asyncio.gather(
-        generate("R1", LabelExtraction, system=prompts.R1_LABEL, prompt="Extract the product fields from this label photo.",
-                 images=[(label_bytes, label_mime)], tier="fast", cached=cached),
+        generate("R1", LabelExtraction, system=prompts.R1_LABEL, prompt="Extract the product fields from these label photos (front first, then back and side if given).",
+                 images=[(label_bytes, label_mime)] + [(d, m) for _, d, m in extra_views], tier="fast", cached=cached),
         generate("R2", CertificateExtraction, system=prompts.R2_CERT, prompt="Extract the fields from this halal certificate.",
                  images=[(cert_bytes, cert_mime)], tier="fast", cached=cached),
     )
@@ -68,6 +76,7 @@ async def register(
     key = uuid.uuid4().hex
     label_path = repo.upload_file(f"{sme.id}/{key}-label", label_bytes, label_mime)
     cert_path = repo.upload_file(f"{sme.id}/{key}-cert", cert_bytes, cert_mime)
+    label_views = [{"view": v, "path": repo.upload_file(f"{sme.id}/{key}-label-{v}", d, m), "mime": m} for v, d, m in extra_views]
 
     profile, field_status = build_profile(label, cert)
     status, reasons = halal_status(profile, cert.company_name)
@@ -76,7 +85,7 @@ async def register(
         "label_image_path": label_path, "cert_image_path": cert_path,
         "extraction": {"label": label.model_dump(mode="json"), "certificate": cert.model_dump(mode="json"),
                        "cert_company_name": cert.company_name, "halal_reasons": reasons,
-                       "label_mime": label_mime, "cert_mime": cert_mime},
+                       "label_mime": label_mime, "cert_mime": cert_mime, "label_views": label_views},
         "field_status": field_status,
     })
     return product_view(product)

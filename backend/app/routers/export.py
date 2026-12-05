@@ -55,7 +55,7 @@ def case_view(case_id: str) -> dict[str, Any]:
         groups[card.side].append({
             **t.model_dump(mode="json"), "status": status,
             "requirement": card.requirement, "authority": card.authority, "source_url": card.source_url,
-            "source_clause": card.source_clause, "card_status": card.status, "topic": card.topic,
+            "submit_url": card.submit_url, "source_clause": card.source_clause, "card_status": card.status, "topic": card.topic,
             "last_reviewed": card.last_reviewed.isoformat() if card.last_reviewed else None,
         })
     applicable = [t for g in groups.values() for t in g if t["applies"]]
@@ -157,11 +157,19 @@ async def label_gap(case_id: str, cached: bool = False):
         raise HTTPException(409, f"No label requirement cards for {case.destination}.")
     image = repo.download_file(product.label_image_path)
     mime = (product.extraction or {}).get("label_mime", "image/jpeg")
+    images = [(image, mime)]
+    for v in (product.extraction or {}).get("label_views") or []:  # back and side views, if registered
+        try:
+            images.append((repo.download_file(v["path"]), v.get("mime", "image/jpeg")))
+        except Exception:
+            pass
     elements_in = [{"label_element": c.label_element, "rule_id": c.rule_id, "requirement": c.requirement,
                     "who_acts": c.who_acts} for c in label_cards]
     result = await generate(
-        "E2", LabelGap, system=prompts.E2_LABEL, tier="fast", cached=cached, images=[(image, mime)],
-        prompt=f"Destination: {DESTINATIONS.get(case.destination)}\nRequired label elements:\n{dumps(elements_in)}",
+        "E2", LabelGap, system=prompts.E2_LABEL, tier="fast", cached=cached, images=images,
+        prompt=("Images are in this order: front, then back and side views if present. box_2d applies to the FIRST image "
+                "only: use null when the element is printed on another image.\n" if len(images) > 1 else "") +
+        f"Destination: {DESTINATIONS.get(case.destination)}\nRequired label elements:\n{dumps(elements_in)}",
     )
     valid = {(c.label_element, c.rule_id): c for c in label_cards}
     elements = []

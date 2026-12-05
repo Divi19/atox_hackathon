@@ -70,6 +70,7 @@ class RuleCard(Row):
     label_element: str | None = None
     authority: str | None = None
     source_url: str | None = None
+    submit_url: str | None = None  # where the document is submitted, when the team has verified a link
     source_clause: str | None = None
     effective_from: date | None = None
     last_reviewed: date | None = None

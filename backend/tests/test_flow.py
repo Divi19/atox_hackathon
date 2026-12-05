@@ -141,3 +141,18 @@ def test_full_flow(client):
     r = client.post(f"/api/outreach/{d['id']}/approve", json={"subject": "Halo", "body": "Isi"})
     assert r.json()["sent_to"] == "team@example.com"
     assert client.sent[0][1].startswith("[DEMO → ")
+
+
+def test_register_with_back_and_side_views(client):
+    jpg = lambda n: (n, io.BytesIO(b"\xff\xd8fake"), "image/jpeg")
+    r = client.post("/api/register", data={"business_name": "Aida Premium Sambal"},
+                    files={"label_image": jpg("front.jpg"), "label_image_back": jpg("back.jpg"),
+                           "label_image_side": jpg("side.jpg"), "cert_image": jpg("c.jpg")})
+    assert r.status_code == 200, r.text
+    views = r.json()["extraction"]["label_views"]
+    assert [v["view"] for v in views] == ["back", "side"]
+    # the label-gap check still runs with all three photos
+    p = r.json()
+    case = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}}).json()
+    assert client.post(f"/api/export-cases/{case['case']['id']}/label-gap").status_code == 200
+    assert all("submit_url" in t for g in case["groups"] for t in g["tasks"])
