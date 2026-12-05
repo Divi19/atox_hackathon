@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <Header />
         <main className="flex-1">{children}</main>
-        <footer className="snap-end leaf-ground on-leaf text-pandan-soft">
+        <footer className="snap-end on-leaf border-t-[6px] border-pandan bg-leaf-950 text-pandan-soft">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 text-sm md:grid-cols-12">
             <div className="md:col-span-5">
               <span className="flex items-center gap-2 text-lg font-bold text-white">
