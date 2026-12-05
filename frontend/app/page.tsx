@@ -39,7 +39,7 @@ export default function Home() {
             to <span className="text-pandan">first shipment.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
-            HalalShip takes a halal-certified food SME from no buyer to a shipped container. Use the whole route, or pick one service and pay for just that.
+            HalalShip takes a halal-certified food SME from no buyer to a shipped container. Use the whole route, or buy one service at a time. This demo runs all three together.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">
@@ -158,7 +158,7 @@ export default function Home() {
               <div className="rule-dash mt-5 w-24" />
             </div>
             <p className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-              Charged per service <Tag kind="PROPOSED PRICE" />
+              Charged per service <Tag kind="PROPOSED PRICE" /> The demo runs all three in one flow.
             </p>
           </div>
           <Services />
@@ -175,7 +175,7 @@ export default function Home() {
             <div className="rule-dash mt-5 w-24" />
             <ul className="mt-5 space-y-3 text-base leading-relaxed text-pandan-soft">
               <li>A pooling and scheduling algorithm fills the container and picks the sailing.</li>
-              <li>We find a carrier with a pure-halal container going to your country.</li>
+              <li>Planned: we source a carrier with a pure-halal container going to your country.</li>
               <li>Only halal-certified SMEs share the box: no cross-contamination.</li>
             </ul>
             <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-pandan/25 p-4">
@@ -187,7 +187,7 @@ export default function Home() {
                 <p className="text-xs font-semibold text-pandan-soft">Pooled, your 3 of 10</p>
                 <p className="display text-xl font-extrabold text-pandan tnum">USD 165–240</p>
               </div>
-              <p className="col-span-2 flex items-center gap-2 text-xs text-pandan-soft"><Tag kind="INDICATIVE" /> Not a quote. Other SMEs and sailings are simulated.</p>
+              <p className="col-span-2 flex items-center gap-2 text-xs text-pandan-soft"><Tag kind="INDICATIVE" /> Not a quote. The pool, other SMEs and sailings are simulated.</p>
             </div>
           </div>
           <div className="lg:col-span-7 lg:-rotate-[1.5deg]">
@@ -239,7 +239,7 @@ export default function Home() {
             <span className="tnum">RM249 Market AI + RM299 Export AI + 3 pallets at RM60.</span>
           </p>
           <p className="mt-2 max-w-xl text-sm text-pandan-soft/90">
-            For comparison, a halal-certification consultant charges RM5k to RM25k (FMT). Buy one service or all three.
+            For comparison, a halal-certification consultant charges RM5k to RM25k (FMT). Buy one service or all three, once pricing is live.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/register" className="px-6 py-3.5 text-base">

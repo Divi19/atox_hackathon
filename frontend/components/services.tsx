@@ -60,7 +60,7 @@ export function Services() {
               </button>
               <div id={`svc-${s.id}`} hidden={!on} className="pb-5">
                 <p className="max-w-lg text-base leading-relaxed text-ink-soft">{s.body}</p>
-                <div className="mt-4"><LinkButton href="/register" variant="secondary">Start with {s.name} <ArrowRight className="text-base" /></LinkButton></div>
+                <div className="mt-4"><LinkButton href="/register" variant="secondary">Try {s.name} in the demo <ArrowRight className="text-base" /></LinkButton></div>
               </div>
             </li>
           );
