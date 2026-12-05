@@ -127,44 +127,63 @@ p {
   );
 }
 
-/* Form fields and labels */
+/* Form fields: ruled lines you write on (see also .docket). */
 .field {
   width: 100%;
-  border-radius: 10px;
-  border: 1.5px solid var(--color-line-strong);
-  background: var(--color-sheet);
-  padding: 0.65rem 0.8rem;
-  font-size: 0.95rem;
+  border: 0;
+  border-bottom: 2px dashed rgb(143 106 44 / 0.75);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.3rem 0.15rem 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   line-height: 1.3;
-  color: var(--color-ink);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--color-leaf-900);
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .field::placeholder {
   color: var(--color-ink-mute);
+  font-weight: 400;
 }
 .field:hover {
-  border-color: var(--color-leaf-600);
+  border-bottom-color: var(--color-leaf-700);
 }
 .field:focus {
   outline: none;
-  border-color: var(--color-leaf-700);
-  box-shadow: 0 0 0 4px rgb(95 174 106 / 0.28);
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-leaf-700);
+  background-color: rgb(166 212 111 / 0.28);
 }
 .field:disabled {
-  background: var(--color-paper-2);
-  color: var(--color-ink-mute);
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 .field-flag {
-  border-color: var(--color-kraft);
-  background: #fbf3e2;
+  background-color: rgb(247 214 120 / 0.55);
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-kraft);
+}
+/* Letter paper: a textarea you write on ruled lines. */
+textarea.field {
+  font-weight: 500;
+  line-height: 1.75rem;
+  padding-top: 0.1rem;
+  background-image: repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), rgb(143 106 44 / 0.3) calc(1.75rem - 1px) 1.75rem);
+  background-attachment: local;
 }
 .field-label {
   display: block;
-  margin-bottom: 0.3rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--color-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-leaf-800);
+}
+
+/* Paper: the surface for anything you read or fill in. */
+.paper {
+  background-color: #f6ecd0;
+  background-image: repeating-linear-gradient(0deg, rgb(143 106 44 / 0.07) 0 1px, transparent 1px 30px);
 }
 
 /* Authored motion: pallets pack into the container, once. */
@@ -261,33 +280,6 @@ p {
   mask-repeat: repeat-x, repeat-x;
 }
 
-/* Ledger fields: a ruled line to write on, not a box. */
-.line-field {
-  width: 100%;
-  border: 0;
-  border-bottom: 2px dashed rgb(143 106 44 / 0.75);
-  border-radius: 0;
-  background: transparent;
-  padding: 0.3rem 0.15rem 0.45rem;
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--color-leaf-900);
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.line-field::placeholder {
-  color: var(--color-ink-mute);
-  font-weight: 400;
-}
-.line-field:hover {
-  border-bottom-color: var(--color-leaf-700);
-}
-.line-field:focus {
-  outline: none;
-  border-bottom-style: solid;
-  border-bottom-color: var(--color-leaf-700);
-  background-color: rgb(166 212 111 / 0.28);
-}
 .line-label {
   display: block;
   font-size: 0.72rem;

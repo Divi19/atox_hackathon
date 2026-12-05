@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, COUNTRY, type BuyerCard, type CaseView, type Draft, type MarketView } from "@/lib/api";
 import { ArrowRight, Check } from "@/components/icons";
-import { Button, Card, ErrorBox, Loading, Steps, Tag } from "@/components/ui";
+import { Button, Card, ErrorBox, Loading, PageTitle, Steps, Tag } from "@/components/ui";
 
 const musd = (n: number | null) => (n == null ? "–" : `USD ${(n / 1e6).toFixed(1)}m`);
 
@@ -71,16 +71,18 @@ export default function View() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <Steps current={2} />
-      <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Market AI · find a market and a buyer</h1>
+      <PageTitle title="Find your market and your first buyer">
+        We rank markets for your product, match importers already buying similar food, and draft the emails. Nothing is sent until you approve it.
+      </PageTitle>
       {busy && <Loading text={busy} />}
       <ErrorBox error={error} />
 
       {market && (
         <Card>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Where to sell (HS {market.hs4})</h2>
+            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Where to sell (HS {market.hs4})</h2>
             {market.is_sample && <Tag kind="SAMPLE DATA" />}
           </div>
           {market.no_trade_data ? <p className="mt-2 text-sm">{market.message}</p> : (
@@ -101,8 +103,8 @@ export default function View() {
                         </span>
                         <span className="font-mono">{r.score ?? "–"}</span>
                       </div>
-                      <div className="mt-1 h-2.5 rounded-full bg-paper-2"><div className="h-2.5 rounded-full bg-leaf-600" style={{ width: `${r.score ?? 0}%` }} /></div>
-                      <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-ink-mute">
+                      <div className="mt-1 h-2.5 rounded-full bg-kraft/25"><div className="h-2.5 rounded-full bg-leaf-600" style={{ width: `${r.score ?? 0}%` }} /></div>
+                      <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-mute">
                         {r.factors.map((f) => <span key={f.factor}>{f.label} ({f.weight}): {f.missing ? "data missing" : f.score}</span>)}
                         <span>· imports {musd(r.imports_world_usd)} ({r.data_year ?? "–"})</span>
                       </div>
@@ -126,11 +128,11 @@ export default function View() {
 
       {buyers && (
         <Card>
-          <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Buyers in {COUNTRY[country!]}</h2>
+          <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Buyers in {COUNTRY[country!]}</h2>
           {buyers.message && <p className="mt-2 text-sm text-ink-soft">{buyers.message}</p>}
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             {buyers.top.map((b) => (
-              <label key={b.buyer_id} className={`cursor-pointer rounded-xl border-2 p-4 transition ${picked.includes(b.buyer_id) ? "border-leaf-700 bg-pandan-soft/40" : "border-line hover:border-line-strong"}`}>
+              <label key={b.buyer_id} className={`cursor-pointer rounded-lg border-2 p-4 transition ${picked.includes(b.buyer_id) ? "border-leaf-700 bg-pandan-soft/40" : "border-kraft/40 hover:border-kraft/70"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-semibold">{b.company}</span>
                   <input type="checkbox" checked={picked.includes(b.buyer_id)}
@@ -140,8 +142,8 @@ export default function View() {
                 <p className="mt-1 text-xs text-ink-soft">{b.evidence_line}</p>
                 {b.reason && <p className="mt-2 text-sm">{b.reason} {b.fit && <span className="text-xs text-leaf-700">({b.fit} fit)</span>}</p>}
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {b.flags.map((f) => <span key={f} className="rounded bg-[#fbf3e2] px-1.5 py-0.5 text-[11px] text-[#5e410c]">{f}</span>)}
-                  {b.contact_pending && <span className="rounded bg-paper-2 px-1.5 py-0.5 text-[11px] text-ink-soft">contact pending</span>}
+                  {b.flags.map((f) => <span key={f} className="rounded bg-[#fbf3e2] px-1.5 py-0.5 text-xs text-[#5e410c]">{f}</span>)}
+                  {b.contact_pending && <span className="rounded bg-kraft-soft px-1.5 py-0.5 text-xs text-ink-soft">contact pending</span>}
                 </div>
               </label>
             ))}
@@ -152,11 +154,11 @@ export default function View() {
 
       {drafts.length > 0 && (
         <Card>
-          <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Outreach drafts</h2>
+          <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Outreach drafts</h2>
           <p className="text-xs text-ink-mute">Nothing sends without Approve. In demo mode every email goes to the team&apos;s demo inbox, never to the company.</p>
           <div className="mt-3 space-y-4">
             {drafts.map((d) => (
-              <div key={d.id} className="rounded-xl border border-line p-4">
+              <div key={d.id} className="rounded-lg border border-kraft/40 bg-white/50 p-4">
                 <p className="text-xs text-ink-mute">To: {d.company} · language {d.language}</p>
                 <input className="field mt-1 font-semibold" value={d.subject} disabled={d.status !== "drafted"}
                   onChange={(e) => setDrafts(drafts.map((x) => (x.id === d.id ? { ...x, subject: e.target.value } : x)))} />

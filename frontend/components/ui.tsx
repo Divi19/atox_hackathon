@@ -38,13 +38,13 @@ export function StatusChip({ status }: { status: "done" | "pending" | "needs_rev
 
 export function WhoBadge({ who }: { who: string }) {
   const map: Record<string, [string, string]> = {
-    exporter: ["You (exporter)", "bg-leaf-800 text-white"],
-    importer: ["Importer", "bg-[#6b4a12] text-white"],
-    both: ["You + importer", "bg-ink text-white"],
-    authority: ["Authority", "border border-line-strong bg-paper-2 text-ink"],
+    exporter: ["You do this", "bg-leaf-800 text-white"],
+    importer: ["Your buyer does this", "bg-[#6b4a12] text-white"],
+    both: ["You and your buyer", "bg-ink text-white"],
+    authority: ["An authority does this", "border-2 border-leaf-800 bg-transparent text-leaf-900"],
   };
   const [label, cls] = map[who] || [who, "bg-paper-2 text-ink"];
-  return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}`}>{label}</span>;
 }
 
 export function Loading({ text }: { text: string }) {
@@ -68,7 +68,7 @@ export function ErrorBox({ error }: { error: string | null }) {
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-line bg-sheet p-5 shadow-[0_1px_0_rgb(255_255_255),0_14px_30px_-20px_rgb(12_51_36/0.45)] sm:p-6 ${className}`}>
+    <div className={`paper rounded-lg border border-kraft/40 p-5 shadow-[0_16px_26px_-20px_rgb(12_51_36/0.65)] sm:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -109,9 +109,10 @@ export function LinkButton({ href, children, variant = "primary", className = ""
 
 export function PageTitle({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">{title}</h1>
-      {children && <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-soft">{children}</p>}
+    <div className="mb-8">
+      <h1 className="display max-w-3xl text-[clamp(2rem,4.2vw,3.25rem)] font-extrabold leading-[1.04] tracking-[-0.03em] text-leaf-900">{title}</h1>
+      <div className="rule-dash mt-4 w-20" />
+      {children && <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">{children}</p>}
     </div>
   );
 }
@@ -119,7 +120,7 @@ export function PageTitle({ title, children }: { title: ReactNode; children?: Re
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">{children}</h2>
+      <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">{children}</h2>
       {aside}
     </div>
   );
@@ -127,7 +128,7 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 
 export function GuidanceBanner({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border-2 border-kraft/70 bg-kraft-soft px-4 py-2.5 text-sm font-semibold text-[#4d3508]">
+    <div className="flex items-start gap-2.5 rounded-lg border-2 border-dashed border-kraft bg-kraft-soft/70 px-4 py-3 text-sm font-semibold text-[#4d3508]">
       <Warn className="mt-0.5 shrink-0 text-lg" />
       <span>{text}</span>
     </div>
@@ -203,29 +204,35 @@ export function Header() {
   );
 }
 
+const STEPS = [
+  ["Register", "Your product"],
+  ["Find a market", "Market AI"],
+  ["Prepare paperwork", "Export AI"],
+  ["Ship together", "Logistics AI"],
+] as const;
+
 export function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
-  const steps = ["Register", "Market AI", "Export AI", "Logistics AI"];
   return (
-    <ol aria-label="Progress" className="mb-8 flex items-start">
-      {steps.map((s, i) => {
+    <ol aria-label="Your route" className="leaf-ground on-leaf mb-8 grid grid-cols-4 gap-3 rounded-2xl px-4 py-4 text-white sm:px-6">
+      {STEPS.map(([label, sub], i) => {
         const n = i + 1;
         const state = n === current ? "now" : n < current ? "done" : "next";
         return (
-          <li key={s} aria-current={state === "now" ? "step" : undefined} className="relative flex flex-1 flex-col items-start last:flex-none">
-            <div className="flex w-full items-center">
-              <span className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                state === "now" ? "bg-leaf-800 text-white ring-4 ring-pandan"
-                : state === "done" ? "bg-leaf-600 text-white"
-                : "border-2 border-line-strong bg-sheet text-ink-mute"}`}>
-                {state === "done" ? <Check className="text-base" /> : n}
-              </span>
-              {i < steps.length - 1 && (
-                <span className={`mx-1 h-0 flex-1 border-t-2 border-dashed ${n < current ? "border-leaf-600" : "border-kraft/60"}`} />
-              )}
-            </div>
-            <span className={`mt-2 text-xs font-semibold sm:text-sm ${state === "now" ? "text-leaf-900" : state === "done" ? "text-leaf-700" : "text-ink-mute"}`}>
-              {s}
+          <li key={label} aria-current={state === "now" ? "step" : undefined} className="relative min-w-0">
+            {i < STEPS.length - 1 && (
+              <span aria-hidden="true" className={`absolute left-8 right-1 top-[10px] border-t-2 border-dashed ${state === "done" ? "border-pandan" : "border-kraft/70"}`} />
+            )}
+            <span aria-hidden="true" className={`relative flex h-5 w-5 items-center justify-center rounded-full text-xs ${
+              state === "now" ? "bg-pandan ring-4 ring-leaf-700"
+              : state === "done" ? "bg-pandan text-leaf-950"
+              : "border-2 border-pandan/70 bg-leaf-900"}`}>
+              {state === "done" && <Check />}
             </span>
+            <p className={`display mt-2 text-sm font-extrabold leading-tight tracking-[-0.01em] sm:text-base ${state === "next" ? "text-pandan-soft" : "text-white"}`}>
+              {label}
+              <span className="sr-only">{state === "now" ? " (you are here)" : state === "done" ? " (done)" : ""}</span>
+            </p>
+            <p className="hidden text-xs text-pandan-soft/90 sm:block">{sub}</p>
           </li>
         );
       })}

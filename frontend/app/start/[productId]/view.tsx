@@ -4,7 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type CaseView, type Product } from "@/lib/api";
 import { ArrowRight } from "@/components/icons";
-import { Button, Card, ErrorBox, LinkButton, Loading, Steps } from "@/components/ui";
+import Link from "next/link";
+import { Docket } from "@/components/shell";
+import { Button, ErrorBox, Loading, PageTitle, Steps } from "@/components/ui";
 
 export default function View() {
   const { productId } = useParams<{ productId: string }>()!;
@@ -37,44 +39,52 @@ export default function View() {
   }
 
   return (
-    <div className="max-w-2xl">
-      <Steps current={hasBuyer === false ? 2 : 1} />
-      {product && (
-        <p className="mb-2 text-sm text-ink-soft">
-          {product.sme?.name} · {product.name ?? "Product"} · {product.halal_status === "verified_on_registration" ? "Halal verified on registration" : "Halal needs review"}
-        </p>
-      )}
-      <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Do you already have a buyer abroad?</h1>
-      <div className="mt-4 flex gap-3">
-        <Button variant={hasBuyer === true ? "primary" : "secondary"} onClick={() => setHasBuyer(true)}>Yes, I have a buyer</Button>
-        <LinkButton href={`/market/${productId}`} variant="secondary">
-          No, help me find one <ArrowRight className="text-base" />
-        </LinkButton>
+    <div>
+      <Steps current={hasBuyer ? 3 : 2} />
+      <PageTitle title="Do you already have a buyer abroad?">
+        {product ? `${product.sme?.name} · ${product.name ?? "Product"} · ${product.halal_status === "verified_on_registration" ? "Halal verified on registration" : "Halal needs review"}` : "Tell us where you are, and we will pick the right next step."}
+      </PageTitle>
+      <div className="grid gap-5 md:grid-cols-2">
+        <button type="button" onClick={() => setHasBuyer(true)} aria-pressed={hasBuyer === true}
+          className={`paper rounded-lg border-2 p-6 text-left transition hover:-translate-y-0.5 ${hasBuyer ? "border-leaf-700 shadow-[0_0_0_4px_rgb(166_212_111/0.5)]" : "border-kraft/50"}`}>
+          <span className="display block text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Yes, I have a buyer</span>
+          <span className="mt-2 block text-base text-ink-soft">Skip the search. Tell us who and where, and we build your export checklist.</span>
+        </button>
+        <Link href={`/market/${productId}`} className="paper group block rounded-lg border-2 border-kraft/50 p-6 text-left no-underline transition hover:-translate-y-0.5 hover:border-leaf-700">
+          <span className="display flex items-center justify-between gap-3 text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">
+            No, help me find one <ArrowRight className="shrink-0 text-2xl text-sambal transition-transform group-hover:translate-x-1" />
+          </span>
+          <span className="mt-2 block text-base text-ink-soft">We score the markets for your product, match buyers and draft the emails for you to approve.</span>
+        </Link>
       </div>
       {hasBuyer && (
-        <Card className="mt-6 space-y-3">
-          <label className="block">
-            <span className="field-label">Destination</span>
-            <select className="field" value={dest} onChange={(e) => setDest(e.target.value)}>
-              <option value="ID">Indonesia (Jakarta, Tanjung Priok)</option>
-              <option value="SG">Singapore</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="field-label">Buyer / importer name</span>
-            <input className="field" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} />
-          </label>
-          <label className="block">
-            <span className="field-label">Buyer address</span>
-            <input className="field" value={buyerAddress} onChange={(e) => setBuyerAddress(e.target.value)} />
-          </label>
-          <ErrorBox error={error} />
-          {busy ? <Loading text="Export AI is matching Malaysian export and destination import requirements to your product… (up to 30 s)" /> : (
-            <Button onClick={createCase}>Build my export task list <ArrowRight className="text-base" /></Button>
-          )}
-        </Card>
+        <div className="mt-8 max-w-2xl">
+          <Docket title="Buyer details" aside="Optional but helpful">
+            <div className="mt-6 space-y-6">
+              <label className="block">
+                <span className="field-label">Destination</span>
+                <select className="field" value={dest} onChange={(e) => setDest(e.target.value)}>
+                  <option value="ID">Indonesia (Jakarta, Tanjung Priok)</option>
+                  <option value="SG">Singapore</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="field-label">Buyer / importer name</span>
+                <input className="field" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} />
+              </label>
+              <label className="block">
+                <span className="field-label">Buyer address</span>
+                <input className="field" value={buyerAddress} onChange={(e) => setBuyerAddress(e.target.value)} />
+              </label>
+              <ErrorBox error={error} />
+              {busy ? <Loading text="Export AI is matching Malaysian export and destination import requirements to your product… (up to 30 s)" /> : (
+                <Button onClick={createCase}>Build my export checklist <ArrowRight className="text-base" /></Button>
+              )}
+            </div>
+          </Docket>
+        </div>
       )}
-      {!hasBuyer && <ErrorBox error={error} />}
+      {!hasBuyer && <div className="mt-6"><ErrorBox error={error} /></div>}
     </div>
   );
 }

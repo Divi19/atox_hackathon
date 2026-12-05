@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, MY_STATES, type CaseView, type PoolView, type SailingOption } from "@/lib/api";
 import { Cross } from "@/components/icons";
-import { Button, Card, ErrorBox, fmtDate, Loading, myr, Steps, Tag, usd } from "@/components/ui";
+import { Docket } from "@/components/shell";
+import { Button, Card, ErrorBox, fmtDate, Loading, myr, PageTitle, Steps, Tag, usd } from "@/components/ui";
 
 const PALETTE = ["bg-[#2f7f9c]", "bg-kraft", "bg-[#7a5ab0]", "bg-[#c0577a]", "bg-[#6f8f1f]", "bg-[#0f7f86]", "bg-[#a14fa0]", "bg-[#d4772a]"];
 
@@ -118,16 +119,14 @@ export default function View() {
   const port = caseView?.case.destination === "SG" ? "Singapore" : "Jakarta (Tanjung Priok)";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <Steps current={4} />
-      <div>
-        <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Logistics AI · share a container to {port}</h1>
-        <p className="text-sm text-ink-soft">Your pallets go into a 20ft container with other verified halal exporters. Halal was checked at registration, so it isn&apos;t re-checked here.</p>
-      </div>
+      <PageTitle title={<>Share a container to {port}</>}>
+        Your pallets go into a 20ft container with other verified halal exporters. Halal was checked at registration, so it isn&apos;t re-checked here.
+      </PageTitle>
 
-      <Card>
-        <h2 className="mb-3 text-xl font-bold tracking-[-0.01em] text-leaf-900">Your shipment</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+      <Docket title="Your shipment" aside="Step 4 of 4">
+        <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-3">
           <label><span className="field-label">Pallets</span>
             <select className="field" value={pallets} onChange={(e) => setPallets(Number(e.target.value))}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}
@@ -149,18 +148,18 @@ export default function View() {
           <label className="sm:col-span-2"><span className="field-label">Destination port</span>
             <input disabled className="field" value={`Port Klang to ${port}`} /></label>
         </div>
-        <div className="mt-4"><Button onClick={join} disabled={!!busy}>{pool ? "Update my pallets" : "Join the pool"}</Button></div>
-      </Card>
+        <div className="mt-7"><Button onClick={join} disabled={!!busy}>{pool ? "Update my pallets" : "Join the pool"}</Button></div>
+      </Docket>
 
       {busy && <Loading text={busy} />}
       <ErrorBox error={error} />
-      {notice && <div className="rounded-xl border border-line-strong bg-sheet p-4 text-sm">{notice}</div>}
+      {notice && <div className="rounded-lg border border-kraft/70 bg-sheet p-4 text-sm">{notice}</div>}
 
       {pool && option && (
         <>
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Sailings <Tag kind="SIMULATED" /></h2>
+              <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Pick a sailing <Tag kind="SIMULATED" /></h2>
               <Button onClick={schedule} disabled={!!busy}>{rec ? "Re-run scheduling agent" : "Find best sailing"}</Button>
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -168,13 +167,13 @@ export default function View() {
                 const isRec = rec?.recommended_sailing_id === o.sailing_id;
                 return (
                   <button key={o.sailing_id} onClick={() => setSelected(o.sailing_id)}
-                    className={`rounded-lg border p-3 text-left ${selected === o.sailing_id ? "border-leaf-700 ring-2 ring-pandan" : "border-line"}`}>
+                    className={`rounded-lg border p-3 text-left ${selected === o.sailing_id ? "border-leaf-700 ring-2 ring-pandan" : "border-kraft/40"}`}>
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">{o.sailing_id}</span>
                       {isRec && <span className="rounded-full bg-leaf-800 px-2 py-0.5 text-xs text-white">Recommended</span>}
                     </div>
                     <p className="text-xs text-ink-soft">Cutoff {fmtDate(o.cutoff_date)} · ETD {fmtDate(o.etd)} · ETA {fmtDate(o.eta)}</p>
-                    <div className="mt-2 h-3 rounded-full bg-paper-2">
+                    <div className="mt-2 h-3 rounded-full bg-kraft/25">
                       <div className="h-3 rounded-full bg-leaf-600" style={{ width: `${o.utilisation * 100}%` }} />
                     </div>
                     <p className="mt-1 text-sm font-medium">{o.pallets_loaded}/{o.capacity_pallets} pallets · {usd(o.cost_per_pallet_usd)}/pallet</p>
@@ -189,9 +188,9 @@ export default function View() {
             </div>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-8 lg:grid-cols-2">
             <Card>
-              <h2 className="mb-3 text-xl font-bold tracking-[-0.01em] text-leaf-900">Container arrangement · {option.sailing_id}</h2>
+              <h2 className="mb-3 display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Container arrangement · {option.sailing_id}</h2>
               <Container option={option} colors={colors} />
               <ul className="mt-3 flex flex-wrap gap-3 text-xs">
                 {option.loaded.map((l) => (
@@ -204,7 +203,7 @@ export default function View() {
             </Card>
             {rec ? (
               <Card>
-                <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Scheduling agent: {rec.recommended_sailing_id}</h2>
+                <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Scheduling agent: {rec.recommended_sailing_id}</h2>
                 {rec.adjusted_by_rules && (
                   <p className="mt-1 rounded bg-[#fbf3e2] p-2 text-xs text-[#5e410c]">Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The agent&apos;s explanation below was written for its own pick ({rec.agent_recommended_sailing_id}).</p>
                 )}
@@ -213,7 +212,7 @@ export default function View() {
                 <h3 className="mt-4 text-sm font-semibold">Plan per SME</h3>
                 <ul className="mt-1 text-sm">
                   {rec.assignments.map((a) => (
-                    <li key={a.sme_id} className="flex justify-between border-b border-line py-1">
+                    <li key={a.sme_id} className="flex justify-between border-b border-kraft/40 py-1">
                       <span>{a.sme}</span><span className="text-ink-soft">{a.sailing_id ?? "not this round"} {a.note && <span className="text-xs text-ink-mute">· {a.note}</span>}</span>
                     </li>
                   ))}
@@ -225,11 +224,11 @@ export default function View() {
           </div>
 
           <Card>
-            <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Cost on {option.sailing_id}: alone vs pooled <Tag kind="INDICATIVE" /></h2>
+            <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Cost on {option.sailing_id}: alone vs pooled <Tag kind="INDICATIVE" /></h2>
             {userRow && (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {[["Own 20ft container", userRow.alone_own_20ft_usd, userRow.alone_own_20ft_myr], ["Shared container (LCL) estimate", userRow.alone_lcl_usd, userRow.alone_lcl_myr], ["HalalShip pool", userRow.pooled_usd, userRow.pooled_myr]].map(([l, u, m]) => (
-                  <div key={l as string} className="rounded-lg bg-paper-2/70 p-3">
+                  <div key={l as string} className="rounded-lg bg-kraft-soft/70 p-3">
                     <p className="text-xs text-ink-mute">{l as string}</p>
                     <p className="text-xl font-semibold">{usd(u as number)}</p>
                     <p className="text-xs text-ink-mute">{myr(m as number | undefined)}</p>
@@ -241,7 +240,7 @@ export default function View() {
               <thead><tr className="text-left text-xs text-ink-mute"><th>SME</th><th>Pallets</th><th>Own 20ft</th><th>LCL estimate</th><th>Pooled</th></tr></thead>
               <tbody>
                 {option.cost_per_sme.map((c) => (
-                  <tr key={c.sme_id} className="border-t border-line">
+                  <tr key={c.sme_id} className="border-t border-kraft/40">
                     <td className="py-1">{c.name}</td><td>{c.pallets}</td><td>{usd(c.alone_own_20ft_usd)}</td><td>{usd(c.alone_lcl_usd)}</td><td className="font-medium">{usd(c.pooled_usd)}</td>
                   </tr>
                 ))}
@@ -252,10 +251,10 @@ export default function View() {
 
           {rec && rec.messages.length > 0 && (
             <Card>
-              <h2 className="text-xl font-bold tracking-[-0.01em] text-leaf-900">Messages to affected SMEs (Bahasa Melayu)</h2>
+              <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Messages to affected SMEs (Bahasa Melayu)</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {rec.messages.map((m) => (
-                  <div key={m.sme_id} className="rounded-lg border border-line p-3">
+                  <div key={m.sme_id} className="rounded-lg border border-kraft/40 p-3">
                     <p className="text-xs text-ink-mute">To: {m.sme} <Tag kind="SIMULATED" /></p>
                     <p className="font-medium">{m.subject}</p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{m.body}</p>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api, MY_STATES, type Product } from "@/lib/api";
 import { ArrowRight, Upload } from "@/components/icons";
 import { Docket } from "@/components/shell";
-import { Button, Card, ErrorBox, Loading, Steps } from "@/components/ui";
+import { Button, Card, ErrorBox, Loading, PageTitle, Steps } from "@/components/ui";
 
 const FIELDS: { key: string; label: string; kind?: "list" | "date" | "number" | "select"; options?: string[] }[] = [
   { key: "name", label: "Product name" },
@@ -106,11 +106,12 @@ export default function RegisterView() {
     return (
       <div>
         <Steps current={1} />
-        <h1 className="mb-1 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-leaf-900 sm:text-4xl">Confirm your product profile</h1>
-        <p className="mt-1 text-sm text-ink-soft">{product.screen_note} Highlighted fields need your check.</p>
-        <div className="mt-4 grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <div className="grid gap-3 sm:grid-cols-2">
+        <PageTitle title="Check what we read from your photos">
+          We filled in your product profile from the label and certificate. Fix anything that is wrong. Fields marked <mark className="rounded bg-[#f7d678]/70 px-1 text-ink">please confirm</mark> need your eyes. {product.screen_note}
+        </PageTitle>
+        <div className="grid items-start gap-8 lg:grid-cols-3">
+          <Docket title="Product profile" aside="Step 1 of 4" className="lg:col-span-2">
+            <div className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               {FIELDS.map((f) => {
                 const st = fs[f.key];
                 const flag = st?.confirm;
@@ -118,10 +119,10 @@ export default function RegisterView() {
                 const cls = `field ${flag ? "field-flag" : ""}`;
                 return (
                   <label key={f.key} className={f.kind === "list" ? "sm:col-span-2" : ""}>
-                    <span className="flex items-center gap-2 text-xs font-medium text-ink-soft">
+                    <span className="field-label flex flex-wrap items-center gap-x-2">
                       {f.label}
-                      {flag && <span className="text-[#6b4a12]">· please confirm</span>}
-                      {st?.status === "missing" && <span className="text-ink-mute">· not found on photo</span>}
+                      {flag && <span className="normal-case tracking-normal text-[#6b4a12]">· please confirm</span>}
+                      {st?.status === "missing" && <span className="normal-case tracking-normal text-ink-mute">· not found on photo</span>}
                     </span>
                     {f.kind === "select" ? (
                       <select className={cls} value={value} onChange={(e) => setEdits({ ...edits, [f.key]: e.target.value })}>
@@ -140,17 +141,17 @@ export default function RegisterView() {
                 <input className="field" value={certCompany} onChange={(e) => setCertCompany(e.target.value)} />
               </label>
             </div>
-          </Card>
+          </Docket>
           <div className="space-y-4">
             <Card>
-              <h3 className="text-sm font-semibold">Halal status</h3>
+              <h3 className="display text-xl font-extrabold tracking-[-0.02em] text-leaf-900">Halal status</h3>
               <span className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-medium ${verified ? "bg-pandan-soft text-leaf-800" : "bg-kraft-soft text-[#5e410c]"}`}>
                 {verified ? "Verified on registration" : "Needs review"}
               </span>
               {product.halal_reasons.length > 0 && (
                 <ul className="mt-2 list-disc pl-5 text-xs text-ink-soft">{product.halal_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
               )}
-              <p className="mt-3 text-xs text-ink-mute">{product.screen_note} Status is re-checked by code when you confirm.</p>
+              <p className="mt-3 text-xs text-ink-mute">Status is re-checked by code when you confirm.</p>
             </Card>
             <ErrorBox error={error} />
             {busy ? <Loading text={busy} /> : <Button onClick={confirm}>Confirm and continue <ArrowRight className="text-base" /></Button>}
@@ -198,18 +199,18 @@ export default function RegisterView() {
           <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
             <label className="sm:col-span-2">
               <span className="line-label">Business name</span>
-              <input className="line-field" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input className="field" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label>
               <span className="line-label">State</span>
-              <select className="line-field" value={state} onChange={(e) => setState(e.target.value)}>
+              <select className="field" value={state} onChange={(e) => setState(e.target.value)}>
                 <option value="">–</option>
                 {MY_STATES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
             <label>
               <span className="line-label">Contact email</span>
-              <input type="email" className="line-field" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
           </div>
 
