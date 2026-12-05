@@ -1,5 +1,6 @@
 import { ContainerDemo } from "@/components/container-demo";
-import { ArrowRight, Compass, ListCheck, Sailing } from "@/components/icons";
+import { ArrowDown, ArrowRight, Compass, ListCheck, Sailing } from "@/components/icons";
+import { SlideNav } from "@/components/slide-nav";
 import { LinkButton, Tag, WhoBadge } from "@/components/ui";
 
 function MarketSketch() {
@@ -96,6 +97,8 @@ function SailingSketch() {
 
 const AGENTS = [
   {
+    id: "market",
+    dark: false,
     icon: Compass,
     name: "Market AI",
     line: "finds you a buyer.",
@@ -103,6 +106,8 @@ const AGENTS = [
     sketch: <MarketSketch />,
   },
   {
+    id: "export",
+    dark: true,
     icon: ListCheck,
     name: "Export AI",
     line: "tells you exactly what is missing and who fixes it.",
@@ -110,30 +115,36 @@ const AGENTS = [
     sketch: <ExportSketch />,
   },
   {
+    id: "logistics",
+    dark: false,
     icon: Sailing,
     name: "Logistics AI",
-    line: "actually ships it.",
-    body: "Join a shared 20ft container with other halal exporters. A scheduling agent weighs ready dates, certificate expiry, shelf life and cost, then picks the sailing that fills it.",
+    line: "plans the sailing that fills your container.",
+    body: "Join a shared 20ft container with other halal exporters. A scheduling agent weighs ready dates, certificate expiry, shelf life and cost, then recommends the sailing. Pools, sailings and rates are simulated in this demo.",
     sketch: <SailingSketch />,
   },
 ];
 
+const SLIDE = "snap-slide flex min-h-svh items-center";
+
 export default function Home() {
   return (
-    <>
-      {/* First viewport: the mechanism, not a claim about it */}
-      <section className="leaf-ground on-leaf relative text-white">
-        <div className="mx-auto grid max-w-6xl gap-x-10 px-5 pb-6 pt-10 lg:grid-cols-12 lg:pt-16">
-          <h1 className="text-[clamp(2.6rem,7vw,6rem)] font-extrabold leading-[0.98] tracking-[-0.035em] lg:col-span-12">
+    <div className="snap-page">
+      <SlideNav ids={["hero", "market", "export", "logistics", "halal", "start"]} />
+
+      {/* 1. First screen: the mechanism, not a claim about it */}
+      <section id="hero" className="snap-slide leaf-ground on-leaf relative flex min-h-[calc(100svh-4rem)] items-center text-white [scroll-margin-top:4rem]">
+        <div className="mx-auto grid w-full max-w-6xl gap-x-10 px-5 pb-16 pt-6 lg:grid-cols-12">
+          <h1 className="text-[clamp(2.6rem,min(7vw,11svh),6rem)] font-extrabold leading-[0.98] tracking-[-0.035em] lg:col-span-12">
             Share a container.
             <br />
             <span className="text-pandan">Ship your halal food.</span>
           </h1>
-          <div className="mt-6 lg:col-span-5 lg:mt-10">
-            <p className="max-w-xl text-lg leading-relaxed text-pandan-soft">
-              Pool your pallets with other verified halal exporters into one 20ft container, on the sailing that fills it. Three AI agents find the buyer, list the paperwork and plan the sailing. Pools, sailings and rates are simulated in this demo.
+          <div className="mt-6 lg:col-span-5 lg:mt-8">
+            <p className="max-w-xl text-base leading-relaxed text-pandan-soft sm:text-lg">
+              Pool your pallets with other verified halal exporters into one 20ft container. Three AI agents find the buyer, list the paperwork and plan the sailing (simulated in this demo).
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton href="/register" className="px-6 py-3.5 text-base">
                 Register your product <ArrowRight className="text-lg" />
               </LinkButton>
@@ -142,50 +153,45 @@ export default function Home() {
               </LinkButton>
             </div>
           </div>
-          <div className="relative z-10 mt-12 lg:col-span-7 lg:-mb-24 lg:mt-6 lg:-rotate-[1.5deg]">
+          <div className="relative z-10 mt-10 lg:col-span-7 lg:mt-4 lg:-rotate-[1.5deg]">
             <ContainerDemo />
           </div>
         </div>
+        <a href="#market" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-1.5 text-xs font-semibold text-pandan-soft no-underline hover:text-white lg:flex">
+          Scroll <ArrowDown className="text-base" />
+        </a>
       </section>
 
-      {/* Three agents, one parcel */}
-      <section className="leaf-ground-soft pb-20 pt-16 lg:pt-44">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="max-w-3xl text-3xl font-bold leading-[1.05] tracking-[-0.025em] text-leaf-900 sm:text-5xl">
-            One parcel, three hands to pass it through.
-          </h2>
-          <ol className="relative mt-14 space-y-16">
-            <span aria-hidden="true" className="absolute bottom-0 left-[1.15rem] top-3 hidden border-l-2 border-dashed border-kraft/70 lg:block" />
-            {AGENTS.map((a, i) => (
-              <li key={a.name} className="relative grid items-center gap-8 lg:grid-cols-12 lg:pl-14">
-                <span aria-hidden="true" className="absolute left-0 top-1 hidden h-9 w-9 items-center justify-center rounded-full bg-leaf-800 text-xl text-pandan ring-4 ring-paper lg:flex">
-                  <a.icon />
-                </span>
-                <div className={`lg:col-span-5 ${i % 2 ? "lg:order-2 lg:col-start-8" : ""}`}>
-                  <h3 className="text-2xl font-bold leading-tight tracking-[-0.015em] text-leaf-900 sm:text-3xl">
-                    <span className="text-leaf-600">{a.name}</span> {a.line}
-                  </h3>
-                  <p className="mt-3 max-w-md text-base leading-relaxed text-ink-soft">{a.body}</p>
-                </div>
-                <div className={`lg:col-span-6 ${i % 2 ? "lg:order-1" : "lg:col-start-7"}`}>{a.sketch}</div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {/* 2-4. One agent per screen */}
+      {AGENTS.map((a, i) => (
+        <section key={a.id} id={a.id} className={`${SLIDE} ${a.dark ? "leaf-ground on-leaf text-white" : "leaf-ground-soft"}`}>
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-20 lg:grid-cols-12 lg:gap-14">
+            <div className={`lg:col-span-5 ${i % 2 ? "lg:order-2 lg:col-start-8" : ""}`}>
+              <span aria-hidden="true" className={`mb-5 flex h-12 w-12 items-center justify-center rounded-full text-2xl ${a.dark ? "bg-pandan text-leaf-950" : "bg-leaf-800 text-pandan"}`}>
+                <a.icon />
+              </span>
+              <h2 className={`text-4xl font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-5xl ${a.dark ? "text-white" : "text-leaf-900"}`}>
+                <span className={a.dark ? "text-pandan" : "text-leaf-600"}>{a.name}</span> {a.line}
+              </h2>
+              <p className={`mt-5 max-w-md text-base leading-relaxed sm:text-lg ${a.dark ? "text-pandan-soft" : "text-ink-soft"}`}>{a.body}</p>
+            </div>
+            <div className={`lg:col-span-6 ${i % 2 ? "lg:order-1" : "lg:col-start-7"} text-ink`}>{a.sketch}</div>
+          </div>
+        </section>
+      ))}
 
-      {/* Halal checked once */}
-      <section className="leaf-ground on-leaf text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-12">
+      {/* 5. Halal checked once */}
+      <section id="halal" className={`${SLIDE} leaf-ground on-leaf text-white`}>
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <h2 className="text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
+            <h2 className="text-[clamp(2.4rem,min(7vw,12svh),5.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">
               Halal is checked <span className="text-pandan">once</span>, at the door.
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-pandan-soft">
               A valid JAKIM halal certificate is required to join. We check it at registration and we do not certify. Everyone you share a container with has passed the same check, so halal is never re-checked at the pool.
             </p>
           </div>
-          <div className="flex justify-center lg:col-span-5">
+          <div className="flex justify-center pt-14 lg:col-span-5">
             <div aria-label="Verified on registration" className="relative rotate-3">
               <span aria-hidden="true" className="absolute -top-14 left-1/2 h-16 w-px -translate-x-1/2 bg-kraft" />
               <div className="w-64 rounded-md bg-kraft-soft px-6 pb-7 pt-9 text-leaf-950 shadow-[0_26px_40px_-18px_rgb(0_0_0/0.6)] [clip-path:polygon(14%_0,86%_0,100%_14%,100%_100%,0_100%,0_14%)]">
@@ -200,10 +206,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Close */}
-      <section className="leaf-ground-soft">
-        <div className="mx-auto max-w-6xl px-5 py-20 text-center">
-          <h2 className="mx-auto max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] text-leaf-900 sm:text-6xl">
+      {/* 6. Close */}
+      <section id="start" className={`${SLIDE} leaf-ground-soft`}>
+        <div className="mx-auto w-full max-w-6xl px-5 py-20 text-center">
+          <h2 className="mx-auto max-w-3xl text-[clamp(2.6rem,min(8vw,13svh),5.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-leaf-900">
             Ready when your pallets are.
           </h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -219,6 +225,6 @@ export default function Home() {
           </p>
         </div>
       </section>
-    </>
+    </div>
   );
 }

@@ -204,3 +204,16 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Landing: one slide per laptop screen. Snapping only where a slide fits the viewport. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  html:has(.snap-page) {
+    scroll-snap-type: y mandatory;
+  }
+  .snap-slide {
+    scroll-snap-align: start;
+  }
+  .snap-end {
+    scroll-snap-align: end;
+  }
+}

@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <Header />
         <main className="flex-1">{children}</main>
-        <footer className="leaf-ground on-leaf text-pandan-soft">
+        <footer className="snap-end leaf-ground on-leaf text-pandan-soft">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-center gap-2 font-semibold text-white">
               <LeafMark className="text-2xl text-pandan" /> HalalShip

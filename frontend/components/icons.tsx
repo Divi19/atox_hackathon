@@ -11,6 +11,7 @@ function Svg({ children, ...p }: SVGProps<SVGSVGElement>) {
 }
 
 export const ArrowRight = (p: SVGProps<SVGSVGElement>) => <Svg {...p}><path d="M4 12h15M13 6l6 6-6 6" /></Svg>;
+export const ArrowDown = (p: SVGProps<SVGSVGElement>) => <Svg {...p}><path d="M12 4v15M6 13l6 6 6-6" /></Svg>;
 export const Check = (p: SVGProps<SVGSVGElement>) => <Svg {...p}><path d="M4.5 12.5l5 5 10-11" /></Svg>;
 export const Cross = (p: SVGProps<SVGSVGElement>) => <Svg {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>;
 export const Warn = (p: SVGProps<SVGSVGElement>) => <Svg {...p}><path d="M12 3.5l9.5 16.5h-19L12 3.5z" /><path d="M12 10v4.5M12 17.4v.1" /></Svg>;
