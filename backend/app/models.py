@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 StorageClass = Literal["ambient", "chilled", "frozen", "unknown"]
 HalalStatus = Literal["verified_on_registration", "needs_review"]
@@ -18,6 +18,18 @@ CardStatus = Literal["VERIFIED", "UNVERIFIED"]
 
 class Row(BaseModel):
     model_config = ConfigDict(extra="ignore")
+
+
+def as_str_list(v: Any) -> list[str]:
+    """A list field stored as text (e.g. a row edited by hand) becomes a list instead of breaking the load:
+    text is split on commas, null becomes [], and empty items are dropped."""
+    if v is None:
+        return []
+    if isinstance(v, str):
+        return [x.strip() for x in v.split(",") if x.strip()]
+    if isinstance(v, (list, tuple)):
+        return [str(x).strip() for x in v if x is not None and str(x).strip()]
+    return [str(v)]
 
 
 class SME(Row):
@@ -54,6 +66,9 @@ class Product(Row):
     extraction: dict[str, Any] | None = None
     field_status: dict[str, Any] | None = None
     created_at: datetime | None = None
+
+    _lists = field_validator("ingredients", "label_languages", "risk_flags", "cert_scope", mode="before")(
+        lambda v: as_str_list(v))
 
 
 class RuleCard(Row):

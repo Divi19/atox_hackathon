@@ -13,6 +13,7 @@ from app import repo
 from app.ai import prompts
 from app.ai.client import generate
 from app.ai.schemas import CertificateExtraction, LabelExtraction
+from app.models import as_str_list
 from app.services.registration import EDITABLE_FIELDS, build_profile, halal_status, parse_iso
 
 router = APIRouter(prefix="/api", tags=["registration"])
@@ -106,6 +107,9 @@ def confirm(product_id: str, body: ConfirmBody):
     patch: dict[str, Any] = dict(body.fields)
     if "cert_expiry" in patch:
         patch["cert_expiry"] = parse_iso(patch["cert_expiry"])
+    for k in ("ingredients", "label_languages", "risk_flags", "cert_scope"):  # always stored as lists
+        if k in patch:
+            patch[k] = as_str_list(patch[k])
     if "shelf_life_days" in patch and patch["shelf_life_days"] in ("", None):
         patch["shelf_life_days"] = None
     field_status = dict(p.field_status or {})

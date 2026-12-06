@@ -221,3 +221,19 @@ def test_case_returned_when_saving_label_check_fails(client, monkeypatch):
     task = next(t for g in case["groups"] for t in g["tasks"])
     r = client.patch(f"/api/tasks/{task['id']}", json={"user_marked_done": True})
     assert r.status_code == 200, r.text
+
+
+def test_pool_loads_when_a_product_list_field_is_text(client):
+    """A product row whose cert_scope was saved as plain text (edited by hand) must not break the pool view."""
+    from app.db import get_store
+    store = get_store()
+    pool = next(p for p in store.select("pools") if p["storage"] == "ambient")
+    store.insert("smes", {"id": "sme-text", "name": "Hand-edited SME", "is_simulated": False})
+    store.insert("products", {"id": "prod-text", "sme_id": "sme-text", "name": "Sambal",
+                              "cert_scope": "AIDA SAMBAL BILIS 250 G", "ingredients": "chilli, anchovies"})
+    store.insert("pool_members", {"pool_id": pool["id"], "sme_id": "sme-text", "product_id": "prod-text", "pallets": 1,
+                                  "ready_date": (TODAY + timedelta(days=2)).isoformat(), "storage": "ambient",
+                                  "is_simulated": False})
+    assert client.get(f"/api/pool/{pool['id']}").status_code == 200
+    p = client.get("/api/products/prod-text").json()
+    assert p["cert_scope"] == ["AIDA SAMBAL BILIS 250 G"] and p["ingredients"] == ["chilli", "anchovies"]
