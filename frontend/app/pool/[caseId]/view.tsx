@@ -16,8 +16,8 @@ function isoPlus(days: number) {
 
 // A 20ft container seen from the side: steel frame, corner castings, cargo bay with pallets on a wooden base,
 // and the door end. Hovering or focusing a pallet (or a member in the list) lifts that SME's pallets and dims the rest.
-function Container({ option, colors, port, hover, setHover }: {
-  option: SailingOption; colors: Record<string, string>; port: string; hover: string | null; setHover: (id: string | null) => void;
+function Container({ option, colors, alias, port, hover, setHover }: {
+  option: SailingOption; colors: Record<string, string>; alias: Record<string, string>; port: string; hover: string | null; setHover: (id: string | null) => void;
 }) {
   return (
     <figure>
@@ -45,10 +45,10 @@ function Container({ option, colors, port, hover, setHover }: {
                       </div>
                     );
                   }
-                  const label = s.is_user ? "YOU" : s.sme?.split(" ")[0];
+                  const label = s.is_user ? "YOU" : alias[id]?.replace("Exporter ", "") ?? "?";
                   return (
                     <button key={s.slot} type="button"
-                      aria-label={`${s.is_user ? "Your pallet" : s.sme}${s.is_simulated ? ", simulated" : ""}`}
+                      aria-label={`${s.is_user ? "Your pallet" : alias[id] ?? "Another exporter"}${s.is_simulated ? ", simulated" : ""}`}
                       onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)}
                       onFocus={() => setHover(id)} onBlur={() => setHover(null)}
                       className={`relative flex aspect-[4/3] min-w-0 flex-col rounded text-white outline-none transition duration-200 ease-out focus-visible:ring-4 focus-visible:ring-pandan ${dimmed ? "scale-95 opacity-35 saturate-50" : ""} ${lifted ? "z-10 -translate-y-2 scale-[1.06]" : ""}`}>
@@ -87,6 +87,17 @@ function Container({ option, colors, port, hover, setHover }: {
   );
 }
 
+// Other SMEs are shown as "Exporter A, B, C…": one SME never sees another's name, even in the agent's own text.
+function makeAliases(members: PoolView["members"]) {
+  const alias: Record<string, string> = {};
+  members.filter((m) => !m.is_user).forEach((m, i) => (alias[m.sme_id] = `Exporter ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? Math.floor(i / 26) + 1 : ""}`));
+  const pairs = members.filter((m) => !m.is_user && m.name.trim())
+    .sort((a, b) => b.name.length - a.name.length)
+    .map((m) => [new RegExp(m.name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), alias[m.sme_id]] as const);
+  const anonymise = (text: string) => pairs.reduce((t, [re, a]) => t.replace(re, a), text);
+  return { alias, clean: (text: string) => tidy(anonymise(text)) };
+}
+
 // The agent writes money as "$600.0 USD" and fill as "0.9 utilisation"; show them the way the rest of the page does.
 function tidy(text: string) {
   return text
@@ -101,7 +112,7 @@ const money = (n: number | null | undefined) =>
   n == null ? "–" : `USD ${n.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 // What one SME sees: their own sailing, dates, deadline and money. Other exporters appear only as counts.
-function YourShipment({ pool, rec }: { pool: PoolView; rec: Recommendation }) {
+function YourShipment({ pool, rec, clean }: { pool: PoolView; rec: Recommendation; clean: (t: string) => string }) {
   const me = pool.members.find((m) => m.is_user);
   if (!me) return null;
   const mine = rec.assignments.find((a) => a.sme_id === me.sme_id);
@@ -121,7 +132,7 @@ function YourShipment({ pool, rec }: { pool: PoolView; rec: Recommendation }) {
       <div className="rounded-lg border-2 border-kraft/60 bg-kraft-soft/60 p-5">
         <p className="field-label">Your shipment</p>
         <p className="display mt-1 text-2xl font-extrabold text-leaf-900">Not on this round</p>
-        {mine?.note && <p className="mt-2 text-base text-ink">{tidy(mine.note)}</p>}
+        {mine?.note && <p className="mt-2 text-base text-ink">{clean(mine.note)}</p>}
         <p className="mt-2 text-sm text-ink-soft">Fix the issue above and update your pallets to be considered for the next sailing.</p>
       </div>
     );
@@ -240,6 +251,7 @@ export default function View() {
   const option = pool?.options.find((o) => o.sailing_id === selected) ?? pool?.options[0];
   const port = caseView?.case.destination === "SG" ? "Singapore" : "Jakarta (Tanjung Priok)";
   const memberInfo = (id: string) => pool?.members.find((m) => m.sme_id === id);
+  const { alias, clean } = useMemo(() => makeAliases(pool?.members || []), [pool]);
 
   return (
     <div className="space-y-8">
@@ -310,13 +322,13 @@ export default function View() {
             <div className="mt-6 border-t-2 border-dashed border-kraft/50 pt-5">
               {rec ? (
                 <div className="space-y-5">
-                  <YourShipment pool={pool} rec={rec} />
+                  <YourShipment pool={pool} rec={rec} clean={clean} />
                   <details className="group rounded-lg border-2 border-kraft/30 bg-white/40 p-4">
                     <summary className="cursor-pointer text-sm font-bold text-leaf-900">How the scheduling agent decided</summary>
                     <div className="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-2">
                       <div>
                         <h3 className="field-label">Reasoning</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-ink">{tidy(rec.rationale)}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-ink">{clean(rec.rationale)}</p>
                         {rec.adjusted_by_rules && (
                           <p className="mt-3 rounded-md bg-[#f7d678]/50 p-3 text-sm text-[#4d3508]">
                             Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The explanation above was written for its own pick ({rec.agent_recommended_sailing_id}).
@@ -325,14 +337,14 @@ export default function View() {
                       </div>
                       <div>
                         <h3 className="field-label">Trade-offs</h3>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{rec.tradeoffs.map((t) => <li key={t}>{tidy(t)}</li>)}</ul>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{rec.tradeoffs.map((t) => <li key={t}>{clean(t)}</li>)}</ul>
                         <h3 className="field-label mt-5">Full plan</h3>
                         <ul className="mt-2 text-sm">
                           {rec.assignments.map((a) => (
                             <li key={a.sme_id} className="border-b border-kraft/40 py-1.5">
-                              <span className="font-semibold text-ink">{a.sme}</span>
+                              <span className="font-semibold text-ink">{pool.members.find((m) => m.sme_id === a.sme_id)?.is_user ? `You (${a.sme})` : alias[a.sme_id] ?? "Another exporter"}</span>
                               <span className="text-ink-soft"> · {a.sailing_id ?? "next round"}</span>
-                              {a.note && <span className="block text-xs text-ink-mute">{tidy(a.note)}</span>}
+                              {a.note && <span className="block text-xs text-ink-mute">{clean(a.note)}</span>}
                             </li>
                           ))}
                         </ul>
@@ -350,7 +362,7 @@ export default function View() {
             <h2 className="display text-2xl font-extrabold tracking-[-0.02em] text-leaf-900">Container arrangement · {option.sailing_id}</h2>
             <div className="mt-5 grid items-start gap-8 lg:grid-cols-12">
               <div className="lg:col-span-8">
-                <Container option={option} colors={colors} port={port} hover={hover} setHover={setHover} />
+                <Container option={option} colors={colors} alias={alias} port={port} hover={hover} setHover={setHover} />
               </div>
               <div className="lg:col-span-4">
                 <h3 className="field-label">Who is in this container</h3>
@@ -365,7 +377,7 @@ export default function View() {
                         className={`flex items-start gap-3 rounded-lg border-2 p-3 outline-none transition focus-visible:ring-4 focus-visible:ring-pandan ${on ? "border-leaf-700 bg-white/80" : "border-kraft/30 bg-white/40"}`}>
                         <span aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 rounded ${l.is_user ? "bg-sambal" : colors[l.sme_id]}`} />
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-ink">{l.is_user ? `You (${l.sme})` : l.sme}</p>
+                          <p className="font-bold text-ink">{l.is_user ? `You (${l.sme})` : alias[l.sme_id] ?? "Another exporter"}</p>
                           <p className="text-sm text-ink-soft">
                             {l.pallets} {l.pallets === 1 ? "pallet" : "pallets"}{m?.product ? ` · ${m.product}` : ""}
                           </p>
