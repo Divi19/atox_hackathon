@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
-import { DemoTools, Header } from "@/components/ui";
+import { Header, LiveAISwitch } from "@/components/ui";
 import { LeafMark } from "@/components/icons";
 import Link from "next/link";
 import "./globals.css";
@@ -42,15 +42,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <li><Link href="/register?demo=aida" className="no-underline hover:text-white">Try the demo</Link></li>
               </ul>
             </div>
-            <div className="md:col-span-3">
-              <p className="mb-3 font-bold text-white">Demo tools</p>
-              <DemoTools />
-            </div>
           </div>
           <div className="border-t border-pandan/20">
-            <p className="mx-auto max-w-6xl px-5 py-4 text-xs leading-relaxed">
-              Demo: pools, sailings and rates are simulated or indicative · Prices are proposed
-            </p>
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <p className="text-xs leading-relaxed">Demo: pools, sailings and rates are simulated or indicative · Prices are proposed</p>
+              <LiveAISwitch />
+            </div>
           </div>
         </footer>
       </body>

@@ -1,17 +1,21 @@
 // Backend client. The browser calls FastAPI directly via NEXT_PUBLIC_API_URL (PRD section 5).
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
-const CACHE_KEY = "halalship:useCached";
+// Demo mode is the default: AI steps return the hardcoded demo results after a short wait (sent as cached=true).
+// The footer switch turns on live Gemini for this browser.
+const LIVE_KEY = "halalship:liveAI";
 
-export function getUseCached(): boolean {
+export function getLiveAI(): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(CACHE_KEY) === "1";
+  return window.localStorage.getItem(LIVE_KEY) === "1";
 }
 
-export function setUseCached(v: boolean) {
-  window.localStorage.setItem(CACHE_KEY, v ? "1" : "0");
-  window.dispatchEvent(new Event("halalship:cached"));
+export function setLiveAI(v: boolean) {
+  window.localStorage.setItem(LIVE_KEY, v ? "1" : "0");
+  window.dispatchEvent(new Event("halalship:liveAI"));
 }
+
+export const getUseCached = () => !getLiveAI();
 
 export class ApiError extends Error {
   status: number;

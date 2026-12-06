@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { API_URL, getUseCached, setUseCached } from "@/lib/api";
+import { Suspense, useSyncExternalStore, type ReactNode } from "react";
+import { getLiveAI, setLiveAI } from "@/lib/api";
 import { Check, LeafMark, Warn } from "@/components/icons";
 
 export function Tag({ kind }: { kind: "SIMULATED" | "INDICATIVE" | "SAMPLE DATA" | "UNVERIFIED" | "PROPOSED PRICE" }) {
@@ -153,41 +153,21 @@ export function GuidanceBanner({ text }: { text: string }) {
   );
 }
 
-function CachedToggle() {
-  const on = useSyncExternalStore(
-    (cb) => { window.addEventListener("halalship:cached", cb); return () => window.removeEventListener("halalship:cached", cb); },
-    getUseCached,
+// Small switch at the very bottom of the footer. Off (default) = demo results; on = live Gemini.
+export function LiveAISwitch() {
+  const live = useSyncExternalStore(
+    (cb) => { window.addEventListener("halalship:liveAI", cb); return () => window.removeEventListener("halalship:liveAI", cb); },
+    getLiveAI,
     () => false,
   );
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-xs text-pandan-soft" title="Replay stored AI results for the same input (demo)">
-      <input type="checkbox" checked={on} onChange={(e) => setUseCached(e.target.checked)} className="accent-pandan" />
-      Use cached result
+    <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-pandan-soft/50 transition-colors hover:text-pandan-soft">
+      <input type="checkbox" role="switch" checked={live} onChange={(e) => setLiveAI(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden="true" className="relative h-3 w-5 rounded-full bg-pandan/20 transition-colors peer-checked:bg-pandan/70 peer-focus-visible:ring-2 peer-focus-visible:ring-pandan">
+        <span className={`absolute top-0.5 h-2 w-2 rounded-full bg-pandan-soft transition-all ${live ? "left-2.5" : "left-0.5"}`} />
+      </span>
+      live
     </label>
-  );
-}
-
-function BackendStatus() {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    fetch(`${API_URL}/health`).then((r) => setOk(r.ok)).catch(() => setOk(false));
-  }, []);
-  const label = ok === null ? "checking backend" : ok ? "backend ok" : "backend offline";
-  const dot = ok === null ? "bg-line-strong" : ok ? "bg-pandan" : "bg-[#ff8a75]";
-  return (
-    <span className="flex items-center gap-1.5 text-xs text-pandan-soft">
-      <span className={`h-2 w-2 rounded-full ${dot}`} />
-      {label}
-    </span>
-  );
-}
-
-export function DemoTools() {
-  return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <BackendStatus />
-      <CachedToggle />
-    </div>
   );
 }
 

@@ -8,7 +8,8 @@
   Keys are never logged (only their position, e.g. "key 2 of 3").
 - Retry with exponential backoff on HTTP 503 (3 tries).
 - Every call is logged to ai_runs (call type, model, input hash, output, latency).
-- cached=True returns the last stored ai_runs output for the same call type + input hash.
+- cached=True is demo mode (footer switch on): a simulated wait, then the hardcoded result from app/ai/demo.py,
+  else the last stored ai_runs output for the same call type + input hash, else a live call.
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
 
 from app import repo
+from app.ai import demo
 from app.config import get_settings
 
 log = logging.getLogger("halalship.ai")
@@ -121,7 +123,11 @@ async def generate(
 ) -> T:
     """One structured Gemini call. `images` is a list of (bytes, mime_type)."""
     ihash = input_hash(call_type, system, prompt, images)
-    if cached:
+    if cached:  # demo mode (footer switch on): simulated wait, then the hardcoded result
+        await asyncio.sleep(demo.delay_s(call_type))
+        fx = demo.fixture(call_type)
+        if fx is not None:
+            return schema.model_validate(fx)
         hit = repo.cached_ai_run(call_type, ihash)
         if hit is not None:
             try:
