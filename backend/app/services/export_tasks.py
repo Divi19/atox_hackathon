@@ -59,4 +59,8 @@ def compute_status(card: RuleCard, user_marked_done: bool, product: Product,
         return "needs_review"
     if evidence_satisfied(card.evidence_key, product, label_gap_elements):
         return "done"
+    if card.label_element and any(
+            e.get("label_element") == card.label_element and e.get("rule_id") == card.rule_id and e.get("present") == "yes"
+            for e in label_gap_elements or []):
+        return "done"
     return "pending"

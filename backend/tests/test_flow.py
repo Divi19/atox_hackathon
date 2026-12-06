@@ -156,3 +156,50 @@ def test_register_with_back_and_side_views(client):
     case = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}}).json()
     assert client.post(f"/api/export-cases/{case['case']['id']}/label-gap").status_code == 200
     assert all("submit_url" in t for g in case["groups"] for t in g["tasks"])
+
+
+def _register(client):
+    jpg = ("l.jpg", io.BytesIO(b"\xff\xd8fake"), "image/jpeg")
+    r = client.post("/api/register", data={"business_name": "Aida Premium Sambal"},
+                    files={"label_image": jpg, "cert_image": ("c.jpg", io.BytesIO(b"\xff\xd8c"), "image/jpeg")})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_case_opens_with_label_tasks_done(client, monkeypatch):
+    import json
+    from app.routers import export
+
+    async def gen(call_type, schema, *, system, prompt, images=None, tier="fast", temperature=0.2, cached=False):
+        if call_type == "E2":  # every requested label element is on the label
+            req = json.loads(prompt.split("Required label elements:\n", 1)[1])
+            return schemas.LabelGap(elements=[schemas.LabelElement(
+                label_element=e["label_element"], rule_id=e["rule_id"], present="yes", evidence_text="x",
+                box_2d=None, who_fixes="exporter", note="") for e in req])
+        return fake_output(call_type, schema, prompt)
+
+    monkeypatch.setattr(export, "generate", gen)
+    p = _register(client)
+    case = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}}).json()
+    assert case["label_gap"] is not None
+    tasks = [t for g in case["groups"] for t in g["tasks"]]
+    gap = {(e["label_element"], e["rule_id"]) for e in case["label_gap"]["elements"]}
+    for t in tasks:
+        if t["card_status"] == "VERIFIED" and any(r == t["rule_id"] for _, r in gap):
+            assert t["status"] == "done", t["rule_id"]
+    assert any(t["status"] == "done" and not t["user_marked_done"] and t["rule_id"] in {r for _, r in gap} for t in tasks)
+
+
+def test_case_still_created_when_label_check_fails(client, monkeypatch):
+    from app.routers import export
+
+    async def gen(call_type, schema, **kw):
+        if call_type == "E2":
+            raise RuntimeError("model down")
+        return fake_output(call_type, schema, kw["prompt"])
+
+    monkeypatch.setattr(export, "generate", gen)
+    p = _register(client)
+    r = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["label_gap"] is None

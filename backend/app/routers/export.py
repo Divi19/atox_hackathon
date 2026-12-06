@@ -1,6 +1,8 @@
 """Export AI (PRD 9.2): the advisor. Guidance only."""
 from __future__ import annotations
 
+import asyncio
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -13,6 +15,7 @@ from app.ai.schemas import ExportTaskList, LabelGap
 from app.models import Product, RuleCard
 from app.services.export_tasks import DESTINATIONS, compute_status, prefilter
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["export"])
 
 DISCLAIMER = "Guidance only. Confirm with the authority named on each task."
@@ -87,7 +90,7 @@ async def create_case(body: CaseIn, cached: bool = False):
         buyer.name = b.company
     cards = prefilter(repo.list_rule_cards(), product, body.destination)
 
-    result = await generate(
+    e1 = generate(
         "E1", ExportTaskList, system=prompts.E1_TASKS, tier="reason", cached=cached,
         prompt=(f"Destination: {body.destination} ({DESTINATIONS[body.destination]})\n"
                 f"Importer/buyer known: {'yes' if (buyer.buyer_id or buyer.name) else 'no'}\n"
@@ -96,6 +99,19 @@ async def create_case(body: CaseIn, cached: bool = False):
                                                  "who_acts": c.who_acts, "documents_needed": c.documents_needed,
                                                  "status": c.status} for c in cards])),
     )
+    # Run the label check alongside task generation. A failed label check never blocks the case.
+    if product.label_image_path:
+        result, gap_out = await asyncio.gather(e1, _compute_label_gap(product, body.destination, cached),
+                                               return_exceptions=True)
+    else:
+        result, gap_out = await e1, None
+    if isinstance(result, BaseException):
+        raise result
+    gap_elements: list[dict[str, Any]] | None = None
+    if isinstance(gap_out, BaseException):
+        log.warning("Auto label check failed for product %s: %r", product.id, gap_out)
+    else:
+        gap_elements = gap_out
 
     case = repo.create_export_case({"product_id": product.id, "destination": body.destination,
                                     "buyer_id": buyer.buyer_id, "buyer_name": buyer.name,
@@ -112,10 +128,12 @@ async def create_case(body: CaseIn, cached: bool = False):
             "action": t.action if t else c.requirement,
             "who_acts": t.who_acts if t else c.who_acts,
             "documents_needed": (t.documents_needed if t else None) or c.documents_needed,
-            "status": compute_status(c, False, product, None),
+            "status": compute_status(c, False, product, gap_elements),
             "user_marked_done": False,
         })
     repo.insert_tasks(rows)
+    if gap_elements is not None:
+        repo.insert_label_gap(case.id, gap_elements)
     return case_view(case.id)
 
 
@@ -140,21 +158,19 @@ def patch_task(task_id: str, body: TaskPatch):
     return case_view(case.id)
 
 
-@router.post("/export-cases/{case_id}/label-gap")
-async def label_gap(case_id: str, cached: bool = False):
-    case = repo.get_export_case(case_id)
-    product = repo.get_product(case.product_id)
+async def _compute_label_gap(product: Product, destination: str, cached: bool) -> list[dict[str, Any]]:
+    """Run the E2 label check for a product and destination. Returns the elements; storing them is the caller's job."""
     if not product.label_image_path:
         raise HTTPException(409, "No label photo on file for this product. Register with a label photo first.")
     label_cards: list[RuleCard] = []
     # One check per label element: when two cards name the same element (ID-FOOD-001 and ID-LABEL-002-ML both
     # name bpom_ml_number), keep the label card.
-    for c in sorted((c for c in prefilter(repo.list_rule_cards(), product, case.destination)
+    for c in sorted((c for c in prefilter(repo.list_rule_cards(), product, destination)
                      if c.side == "import" and c.label_element), key=lambda c: "-LABEL-" not in c.rule_id):
         if all(c.label_element != k.label_element for k in label_cards):
             label_cards.append(c)
     if not label_cards:
-        raise HTTPException(409, f"No label requirement cards for {case.destination}.")
+        raise HTTPException(409, f"No label requirement cards for {destination}.")
     image = repo.download_file(product.label_image_path)
     mime = (product.extraction or {}).get("label_mime", "image/jpeg")
     images = [(image, mime)]
@@ -169,7 +185,7 @@ async def label_gap(case_id: str, cached: bool = False):
         "E2", LabelGap, system=prompts.E2_LABEL, tier="fast", cached=cached, images=images,
         prompt=("Images are in this order: front, then back and side views if present. box_2d applies to the FIRST image "
                 "only: use null when the element is printed on another image.\n" if len(images) > 1 else "") +
-        f"Destination: {DESTINATIONS.get(case.destination)}\nRequired label elements:\n{dumps(elements_in)}",
+        f"Destination: {DESTINATIONS.get(destination)}\nRequired label elements:\n{dumps(elements_in)}",
     )
     valid = {(c.label_element, c.rule_id): c for c in label_cards}
     elements = []
@@ -191,5 +207,13 @@ async def label_gap(case_id: str, cached: bool = False):
             elements.append({"label_element": el, "rule_id": rid, "present": "unclear", "evidence_text": None,
                              "box_2d": None, "who_fixes": "importer" if c.who_acts == "importer" else "exporter",
                              "note": "Not assessed by AI.", "requirement": c.requirement, "source_url": c.source_url})
+    return elements
+
+
+@router.post("/export-cases/{case_id}/label-gap")
+async def label_gap(case_id: str, cached: bool = False):
+    case = repo.get_export_case(case_id)
+    product = repo.get_product(case.product_id)
+    elements = await _compute_label_gap(product, case.destination, cached)
     repo.insert_label_gap(case_id, elements)
     return case_view(case_id)

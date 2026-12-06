@@ -107,7 +107,7 @@ function LabelGapPanel({ view, onRun, busy, onJump, taskIds }: {
           </p>
         </div>
         {view.product.has_label_image && !busy && (
-          <span className="shrink-0"><Button variant="secondary" onClick={onRun}>{els.length ? "Re-check label" : "Check my label"}</Button></span>
+          <span className="shrink-0"><Button variant="secondary" onClick={onRun}>Re-check label</Button></span>
         )}
       </div>
       {els.length > 0 && (
