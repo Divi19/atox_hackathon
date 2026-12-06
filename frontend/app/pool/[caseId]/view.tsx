@@ -334,11 +334,11 @@ export default function View() {
                             Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The explanation above was written for its own pick ({rec.agent_recommended_sailing_id}).
                           </p>
                         )}
+                        <h3 className="field-label mt-5">Trade-offs</h3>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{rec.tradeoffs.map((t) => <li key={t}>{clean(t)}</li>)}</ul>
                       </div>
                       <div>
-                        <h3 className="field-label">Trade-offs</h3>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{rec.tradeoffs.map((t) => <li key={t}>{clean(t)}</li>)}</ul>
-                        <h3 className="field-label mt-5">Full plan</h3>
+                        <h3 className="field-label">Full plan</h3>
                         <ul className="mt-2 text-sm">
                           {rec.assignments.map((a) => (
                             <li key={a.sme_id} className="border-b border-kraft/40 py-1.5">
