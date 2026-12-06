@@ -47,7 +47,11 @@ def case_view(case_id: str) -> dict[str, Any]:
     case = repo.get_export_case(case_id)
     product = repo.get_product(case.product_id)
     cards = _cards_by_id()
-    gap = repo.latest_label_gap(case_id)
+    try:
+        gap = repo.latest_label_gap(case_id)
+    except Exception:  # an unavailable label-check table must not hide the checklist
+        log.exception("Could not read the label check for case %s", case_id)
+        gap = None
     gap_elements = gap.elements if gap else None
     groups: dict[str, list[dict[str, Any]]] = {"export": [], "import": []}
     for t in repo.list_tasks(case_id):

@@ -212,6 +212,7 @@ def test_case_returned_when_saving_label_check_fails(client, monkeypatch):
         raise RuntimeError("db down")
 
     monkeypatch.setattr(repo, "insert_label_gap", boom)
+    monkeypatch.setattr(repo, "latest_label_gap", boom)  # the whole label-gap table is down
     p = _register(client)
     r = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}})
     assert r.status_code == 200, r.text
