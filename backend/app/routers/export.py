@@ -133,7 +133,10 @@ async def create_case(body: CaseIn, cached: bool = False):
         })
     repo.insert_tasks(rows)
     if gap_elements is not None:
-        repo.insert_label_gap(case.id, gap_elements)
+        try:
+            repo.insert_label_gap(case.id, gap_elements)
+        except Exception:  # the case exists already; the user can re-run the check from the button
+            log.exception("Could not save the auto label check for case %s", case.id)
     return case_view(case.id)
 
 
