@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { api, MY_STATES, type Product } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, getLiveAI, MY_STATES, type Product } from "@/lib/api";
 import { ArrowRight, Check, Upload } from "@/components/icons";
 import { Docket } from "@/components/shell";
 import { Button, Card, ErrorBox, Loading, PageTitle, Req, RequiredNote, Steps } from "@/components/ui";
@@ -32,6 +32,16 @@ function toInput(v: unknown, kind?: string): string {
   return String(v);
 }
 
+// Demo product: the Aida Sambal Bilis label photos and its specimen certificate, served from public/demo/aida.
+const DEMO_FILES = {
+  front: "label_front.jpg", back: "label_back.jpg", side: "label_side1.jpg", side2: "label_side2.jpg", cert: "halal_certificate.png",
+} as const;
+
+async function demoFile(name: string): Promise<File> {
+  const blob = await (await fetch(`/demo/aida/${name}`)).blob();
+  return new File([blob], name, { type: blob.type || (name.endsWith(".png") ? "image/png" : "image/jpeg") });
+}
+
 function fromInput(s: string, kind?: string): unknown {
   if (kind === "list") return s.split(",").map((x) => x.trim()).filter(Boolean);
   if (kind === "number") return s.trim() === "" ? null : Number(s);
@@ -54,6 +64,33 @@ export default function RegisterView() {
   const [product, setProduct] = useState<Product | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [certCompany, setCertCompany] = useState<string>("");
+  const [preloaded, setPreloaded] = useState(false);
+
+  // Demo mode (the default) or "Try the demo": fill in the Aida business and attach its photos, so the demo
+  // starts with one click. With live AI switched on the form starts empty, unless the link asks for the demo.
+  useEffect(() => {
+    if (!demo && getLiveAI()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [f, b, s1, s2, c] = await Promise.all(
+          [DEMO_FILES.front, DEMO_FILES.back, DEMO_FILES.side, DEMO_FILES.side2, DEMO_FILES.cert].map(demoFile));
+        if (cancelled) return;
+        setBusiness((v) => v || "Aida Premium Sambal");
+        setState((v) => v || "Kedah");
+        setEmail((v) => v || "aida.sambal@example.com");
+        setFront((v) => v ?? f);
+        setBack((v) => v ?? b);
+        setSide((v) => v ?? s1);
+        setSide2((v) => v ?? s2);
+        setCert((v) => v ?? c);
+        setPreloaded(true);
+      } catch {
+        // photos unavailable: the owner uploads them as usual
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [demo]);
 
   async function submit() {
     if (!business.trim()) return setError("Business name is required.");
@@ -203,7 +240,7 @@ export default function RegisterView() {
             </li>
           ))}
         </ol>
-        {demo && <p className="mt-7 border-t border-pandan/20 pt-4 text-xs leading-relaxed text-pandan-soft">Demo business pre-filled: Aida Premium Sambal, Kedah. Upload your own label and certificate photos.</p>}
+        {(demo || preloaded) && <p className="mt-7 border-t border-pandan/20 pt-4 text-xs leading-relaxed text-pandan-soft">Demo product pre-filled: Aida Premium Sambal, Kedah, with its label and certificate photos attached. Replace any photo to use your own.</p>}
       </aside>
 
       <div className="lg:col-span-7">
