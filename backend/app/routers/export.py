@@ -75,7 +75,9 @@ def case_view(case_id: str) -> dict[str, Any]:
         "case": case.model_dump(mode="json"),
         "destination_name": DESTINATIONS.get(case.destination, case.destination),
         "product": {"id": product.id, "name": product.name, "brand": product.brand, "category": product.category,
-                    "has_label_image": bool(product.label_image_path), "storage_class": product.storage_class,
+                    "has_label_image": bool(product.label_image_path),
+                    "label_views": [v["view"] for v in (product.extraction or {}).get("label_views") or [] if v.get("path")],
+                    "storage_class": product.storage_class,
                     "halal_status": product.halal_status},
         "disclaimer": DISCLAIMER,
         "groups": [

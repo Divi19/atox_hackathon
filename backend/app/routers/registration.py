@@ -136,9 +136,12 @@ def get_product(product_id: str):
 def product_image(product_id: str, kind: str):
     p = repo.get_product(product_id)
     path = {"label": p.label_image_path, "cert": p.cert_image_path}.get(kind)
+    mime = (p.extraction or {}).get(f"{kind}_mime", "image/jpeg")
+    if kind.startswith("label-"):  # extra pack views: label-back, label-side, label-side2
+        v = next((v for v in (p.extraction or {}).get("label_views") or [] if v.get("view") == kind[6:]), None)
+        path, mime = (v.get("path"), v.get("mime", "image/jpeg")) if v else (None, mime)
     if not path:
         raise HTTPException(404, "No image")
-    mime = (p.extraction or {}).get(f"{kind}_mime", "image/jpeg")
     try:
         data = repo.download_file(path)
     except Exception as e:

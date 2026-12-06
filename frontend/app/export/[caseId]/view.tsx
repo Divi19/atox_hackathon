@@ -96,6 +96,11 @@ function LabelGapPanel({ view, onRun, busy, onJump, taskIds }: {
   const missing = els.filter((e) => e.present !== "yes");
   const present = els.filter((e) => e.present === "yes");
   const [hover, setHover] = useState<string | null>(null);
+  // Front first, then the back and side photos on file; arrows step through them like a shop's product gallery.
+  const views = ["label", ...(view.product.label_views || []).map((v) => `label-${v}` as const)] as const;
+  const viewName = (k: string) => ({ label: "Front", "label-back": "Back", "label-side": "Side 1", "label-side2": "Side 2" } as Record<string, string>)[k] || k;
+  const [idx, setIdx] = useState(0);
+  const step = (d: number) => setIdx((i) => (i + d + views.length) % views.length);
   return (
     <Card className="scroll-mt-24" >
       <div id="label-check" className="scroll-mt-28" />
@@ -121,8 +126,29 @@ function LabelGapPanel({ view, onRun, busy, onJump, taskIds }: {
         <div className="mt-5 grid gap-6 md:grid-cols-2">
           <div className="relative self-start overflow-hidden rounded-lg border-2 border-kraft/50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageUrl(view.product.id, "label")} alt="Product label" className="block w-full" />
-            {present.filter((e) => e.box_2d).map((e: LabelGapElement) => {
+            <img src={imageUrl(view.product.id, views[idx])} alt={`Product label, ${viewName(views[idx])}`} className="block w-full" />
+            {views.length > 1 && (
+              <>
+                <button type="button" onClick={() => step(-1)} aria-label="Previous photo"
+                  className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-leaf-900 shadow-md transition hover:bg-white">
+                  <ArrowRight className="rotate-180 text-lg" />
+                </button>
+                <button type="button" onClick={() => step(1)} aria-label="Next photo"
+                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-leaf-900 shadow-md transition hover:bg-white">
+                  <ArrowRight className="text-lg" />
+                </button>
+                <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-leaf-900 shadow">
+                  {viewName(views[idx])} · {idx + 1}/{views.length}
+                </span>
+                <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
+                  {views.map((k, i) => (
+                    <button key={k} type="button" onClick={() => setIdx(i)} aria-label={`Show ${viewName(k)}`}
+                      className={`h-2.5 w-2.5 rounded-full shadow ${i === idx ? "bg-white" : "bg-white/50 hover:bg-white/80"}`} />
+                  ))}
+                </div>
+              </>
+            )}
+            {idx === 0 && present.filter((e) => e.box_2d).map((e: LabelGapElement) => {
               const [y0, x0, y1, x1] = e.box_2d!;
               return (
                 <div key={e.rule_id + e.label_element} title={pretty(e.label_element)}

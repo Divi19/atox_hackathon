@@ -47,7 +47,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const imageUrl = (productId: string, kind: "label" | "cert") => `${API_URL}/api/products/${productId}/image/${kind}`;
+export const imageUrl = (productId: string, kind: "label" | "cert" | `label-${string}`) => `${API_URL}/api/products/${productId}/image/${kind}`;
 
 // ---- types (mirror backend responses) ----
 export type FieldStatus = { status: "extracted" | "missing" | "user_confirmed"; confidence: number | null; confirm: boolean };
@@ -115,7 +115,7 @@ export type LabelGapElement = {
 export type CaseView = {
   case: { id: string; product_id: string; destination: string; buyer_name: string | null; summary: string | null };
   destination_name: string;
-  product: { id: string; name: string | null; brand: string | null; has_label_image: boolean; storage_class: string | null; halal_status: string };
+  product: { id: string; name: string | null; brand: string | null; has_label_image: boolean; label_views?: string[]; storage_class: string | null; halal_status: string };
   disclaimer: string;
   groups: { side: "export" | "import"; title: string; tasks: Task[] }[];
   progress: { done: number; total: number };
