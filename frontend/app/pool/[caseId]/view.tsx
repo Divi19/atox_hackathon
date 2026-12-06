@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { api, MY_STATES, type CaseView, type PoolView, type SailingOption } from "@/lib/api";
+import { api, MY_STATES, type CaseView, type PoolView, type Recommendation, type SailingOption } from "@/lib/api";
 import { Docket } from "@/components/shell";
 import { Button, Card, ErrorBox, fmtDate, Loading, PageTitle, Req, RequiredNote, Steps, Tag, usd } from "@/components/ui";
 
@@ -84,6 +84,87 @@ function Container({ option, colors, port, hover, setHover }: {
       </div>
       <figcaption className="mt-3 text-xs text-ink-soft">20ft container, 10 pallet slots · schematic, not to scale. Hover a pallet to see whose it is.</figcaption>
     </figure>
+  );
+}
+
+// The agent writes money as "$600.0 USD" and fill as "0.9 utilisation"; show them the way the rest of the page does.
+function tidy(text: string) {
+  return text
+    .replace(/(?:USD\s*)?\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s*USD)?/g, (_, n: string) => {
+      const v = Number(n.replace(/,/g, ""));
+      return `USD ${Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    })
+    .replace(/(\d(?:\.\d+)?)\s+utili[sz]ation/gi, (_, n: string) => `${Math.round(Number(n) * 100)}% full`);
+}
+
+const money = (n: number | null | undefined) =>
+  n == null ? "–" : `USD ${n.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+
+// What one SME sees: their own sailing, dates, deadline and money. Other exporters appear only as counts.
+function YourShipment({ pool, rec }: { pool: PoolView; rec: Recommendation }) {
+  const me = pool.members.find((m) => m.is_user);
+  if (!me) return null;
+  const mine = rec.assignments.find((a) => a.sme_id === me.sme_id);
+  const sailing = pool.options.find((o) => o.sailing_id === mine?.sailing_id);
+  const cost = sailing?.cost_per_sme.find((c) => c.sme_id === me.sme_id);
+  const others = rec.assignments.filter((a) => a.sme_id !== me.sme_id);
+  const sharing = sailing ? others.filter((a) => a.sailing_id === sailing.sailing_id).length : 0;
+  const waiting = others.filter((a) => !a.sailing_id).length;
+  const sailingsUsed = new Set(rec.assignments.map((a) => a.sailing_id).filter(Boolean)).size;
+  const plannedPallets = sailing
+    ? rec.assignments.filter((a) => a.sailing_id === sailing.sailing_id)
+        .reduce((s, a) => s + (pool.members.find((m) => m.sme_id === a.sme_id)?.pallets ?? 0), 0)
+    : 0;
+
+  if (!sailing || !mine) {
+    return (
+      <div className="rounded-lg border-2 border-kraft/60 bg-kraft-soft/60 p-5">
+        <p className="field-label">Your shipment</p>
+        <p className="display mt-1 text-2xl font-extrabold text-leaf-900">Not on this round</p>
+        {mine?.note && <p className="mt-2 text-base text-ink">{tidy(mine.note)}</p>}
+        <p className="mt-2 text-sm text-ink-soft">Fix the issue above and update your pallets to be considered for the next sailing.</p>
+      </div>
+    );
+  }
+
+  const deadline = me.importer_deadline;
+  const onTime = deadline ? sailing.eta <= deadline : null;
+  const alone = cost?.alone_lcl_usd ?? null;
+  const pooled = cost?.pooled_usd ?? null;
+  const saving = alone && pooled != null && alone > pooled ? Math.round(((alone - pooled) / alone) * 100) : null;
+
+  return (
+    <div className="grid gap-5 rounded-lg border-2 border-leaf-700/40 bg-white/60 p-5 md:grid-cols-[1.2fr_1fr]">
+      <div>
+        <p className="field-label">Your shipment</p>
+        <p className="display mt-1 text-3xl font-extrabold tracking-[-0.02em] text-leaf-900">Sailing {sailing.sailing_id}</p>
+        <p className="mt-1 text-base text-ink">Leaves {fmtDate(sailing.etd)} · arrives {fmtDate(sailing.eta)}</p>
+        {onTime !== null && (
+          <p className={`mt-2 text-sm font-semibold ${onTime ? "text-leaf-700" : "text-sambal"}`}>
+            {onTime ? "✓ Arrives before" : "✗ Arrives after"} your importer deadline ({fmtDate(deadline)})
+          </p>
+        )}
+        <div className="mt-4">
+          <div className="h-3 overflow-hidden rounded-full bg-kraft/25">
+            <div className="h-3 rounded-full bg-leaf-600" style={{ width: `${Math.min(100, (plannedPallets / sailing.capacity_pallets) * 100)}%` }} />
+          </div>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            {plannedPallets}/{sailing.capacity_pallets} pallets · you + {sharing} other {sharing === 1 ? "exporter" : "exporters"}
+          </p>
+        </div>
+      </div>
+      <div className="rounded-md bg-leaf-900/5 p-4">
+        <p className="field-label">Your cost</p>
+        <p className="display mt-1 text-3xl font-extrabold text-leaf-900">{money(pooled)}</p>
+        <p className="text-sm text-ink-soft">shared container, {me.pallets} {me.pallets === 1 ? "pallet" : "pallets"}</p>
+        {alone != null && <p className="mt-2 text-sm text-ink">vs {money(alone)} shipping alone (LCL)</p>}
+        {saving != null && <p className="mt-1 text-base font-bold text-leaf-700">You save {saving}%</p>}
+      </div>
+      <p className="text-sm text-ink-soft md:col-span-2">
+        Plan uses {sailingsUsed} {sailingsUsed === 1 ? "sailing" : "sailings"}
+        {waiting > 0 ? ` · ${waiting} other ${waiting === 1 ? "exporter waits" : "exporters wait"} for a later sailing` : ""}.
+      </p>
+    </div>
   );
 }
 
@@ -228,29 +309,36 @@ export default function View() {
 
             <div className="mt-6 border-t-2 border-dashed border-kraft/50 pt-5">
               {rec ? (
-                <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-                  <div>
-                    <h3 className="field-label">Why {rec.recommended_sailing_id}</h3>
-                    <p className="mt-2 text-base leading-relaxed text-ink">{rec.rationale}</p>
-                    {rec.adjusted_by_rules && (
-                      <p className="mt-3 rounded-md bg-[#f7d678]/50 p-3 text-sm text-[#4d3508]">
-                        Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The explanation above was written for its own pick ({rec.agent_recommended_sailing_id}).
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="field-label">Trade-offs</h3>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-base text-ink">{rec.tradeoffs.map((t) => <li key={t}>{t}</li>)}</ul>
-                    <h3 className="field-label mt-5">Plan per SME</h3>
-                    <ul className="mt-2 text-sm">
-                      {rec.assignments.map((a) => (
-                        <li key={a.sme_id} className="flex justify-between gap-3 border-b border-kraft/40 py-1.5">
-                          <span className="font-semibold text-ink">{a.sme}</span>
-                          <span className="text-right text-ink-soft">{a.sailing_id ?? "not this round"}{a.note && <span className="text-xs text-ink-mute"> · {a.note}</span>}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                <div className="space-y-5">
+                  <YourShipment pool={pool} rec={rec} />
+                  <details className="group rounded-lg border-2 border-kraft/30 bg-white/40 p-4">
+                    <summary className="cursor-pointer text-sm font-bold text-leaf-900">How the scheduling agent decided</summary>
+                    <div className="mt-4 grid gap-x-10 gap-y-5 md:grid-cols-2">
+                      <div>
+                        <h3 className="field-label">Reasoning</h3>
+                        <p className="mt-2 text-sm leading-relaxed text-ink">{tidy(rec.rationale)}</p>
+                        {rec.adjusted_by_rules && (
+                          <p className="mt-3 rounded-md bg-[#f7d678]/50 p-3 text-sm text-[#4d3508]">
+                            Adjusted by rules: the agent&apos;s plan broke a constraint, so code replaced it with the best feasible option. {rec.rule_problems.join("; ")}. The explanation above was written for its own pick ({rec.agent_recommended_sailing_id}).
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="field-label">Trade-offs</h3>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{rec.tradeoffs.map((t) => <li key={t}>{tidy(t)}</li>)}</ul>
+                        <h3 className="field-label mt-5">Full plan</h3>
+                        <ul className="mt-2 text-sm">
+                          {rec.assignments.map((a) => (
+                            <li key={a.sme_id} className="border-b border-kraft/40 py-1.5">
+                              <span className="font-semibold text-ink">{a.sme}</span>
+                              <span className="text-ink-soft"> · {a.sailing_id ?? "next round"}</span>
+                              {a.note && <span className="block text-xs text-ink-mute">{tidy(a.note)}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </details>
                 </div>
               ) : (
                 <p className="text-base text-ink-soft">Press <b>Find best sailing</b> and the scheduling agent compares the sailings and explains the trade-off here.</p>
