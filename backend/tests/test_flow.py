@@ -217,3 +217,7 @@ def test_case_returned_when_saving_label_check_fails(client, monkeypatch):
     r = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "ID", "buyer": {"name": "PT X"}})
     assert r.status_code == 200, r.text
     assert r.json()["label_gap"] is None
+    case = r.json()
+    task = next(t for g in case["groups"] for t in g["tasks"])
+    r = client.patch(f"/api/tasks/{task['id']}", json={"user_marked_done": True})
+    assert r.status_code == 200, r.text

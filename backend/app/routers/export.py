@@ -43,15 +43,20 @@ def _cards_by_id() -> dict[str, RuleCard]:
     return {c.rule_id: c for c in repo.list_rule_cards()}
 
 
+def _latest_gap(case_id: str):
+    """Latest label check, or None. An unavailable label-check table must not block the checklist."""
+    try:
+        return repo.latest_label_gap(case_id)
+    except Exception:
+        log.exception("Could not read the label check for case %s", case_id)
+        return None
+
+
 def case_view(case_id: str) -> dict[str, Any]:
     case = repo.get_export_case(case_id)
     product = repo.get_product(case.product_id)
     cards = _cards_by_id()
-    try:
-        gap = repo.latest_label_gap(case_id)
-    except Exception:  # an unavailable label-check table must not hide the checklist
-        log.exception("Could not read the label check for case %s", case_id)
-        gap = None
+    gap = _latest_gap(case_id)
     gap_elements = gap.elements if gap else None
     groups: dict[str, list[dict[str, Any]]] = {"export": [], "import": []}
     for t in repo.list_tasks(case_id):
@@ -159,7 +164,7 @@ def patch_task(task_id: str, body: TaskPatch):
     case = repo.get_export_case(t.case_id)
     product = repo.get_product(case.product_id)
     card = _cards_by_id().get(t.rule_id or "")
-    gap = repo.latest_label_gap(case.id)
+    gap = _latest_gap(case.id)
     status = compute_status(card, body.user_marked_done, product, gap.elements if gap else None) if card else None
     repo.update_task(task_id, {"user_marked_done": body.user_marked_done, "status": status})
     return case_view(case.id)
