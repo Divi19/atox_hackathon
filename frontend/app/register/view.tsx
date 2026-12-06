@@ -47,6 +47,7 @@ export default function RegisterView() {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [side, setSide] = useState<File | null>(null);
+  const [side2, setSide2] = useState<File | null>(null);
   const [cert, setCert] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export default function RegisterView() {
 
   async function submit() {
     if (!business.trim()) return setError("Business name is required.");
-    const missing = [["front", front], ["back", back], ["side", side]].filter(([, f]) => !f).map(([n]) => n);
+    const missing = [["front", front], ["back", back], ["side 1", side], ["side 2", side2]].filter(([, f]) => !f).map(([n]) => n);
     if (missing.length) return setError(`Add the ${missing.join(", ")} photo of your product label.`);
     if (!cert) return setError("Halal certificate photo is required.");
     setError(null);
@@ -68,6 +69,7 @@ export default function RegisterView() {
     form.set("label_image", front!);
     form.set("label_image_back", back!);
     form.set("label_image_side", side!);
+    form.set("label_image_side2", side2!);
     form.set("cert_image", cert);
     try {
       const p = await api<Product>("/api/register", { form, ai: true });
@@ -171,7 +173,8 @@ export default function RegisterView() {
   const views = [
     { key: "front", title: "Front", hint: "Name and logos", set: setFront, file: front },
     { key: "back", title: "Back", hint: "Ingredients, nutrition", set: setBack, file: back },
-    { key: "side", title: "Side", hint: "Any other printed side", set: setSide, file: side },
+    { key: "side", title: "Side 1", hint: "A printed side", set: setSide, file: side },
+    { key: "side2", title: "Side 2", hint: "The other printed side", set: setSide2, file: side2 },
   ] as const;
   const labelCount = views.filter((v) => v.file).length;
 
@@ -226,9 +229,9 @@ export default function RegisterView() {
 
           <div className="mt-8 flex items-baseline justify-between gap-3">
             <p className="field-label">Product label photos<Req /></p>
-            <p className={`text-sm font-bold ${labelCount === 3 ? "text-leaf-700" : "text-ink-soft"}`} aria-live="polite">{labelCount} of 3 added</p>
+            <p className={`text-sm font-bold ${labelCount === views.length ? "text-leaf-700" : "text-ink-soft"}`} aria-live="polite">{labelCount} of {views.length} added</p>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {views.map(({ key, title, hint, set, file }) => (
               <label key={key} className={`relative flex min-h-40 cursor-pointer flex-col justify-end gap-0.5 overflow-hidden rounded-lg border-2 p-3 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${file ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>
                 <span aria-hidden="true" className={`absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded border-2 text-base ${file ? "border-leaf-800 bg-leaf-800 text-pandan" : "border-kraft/80 bg-white/60 text-transparent"}`}>
@@ -236,12 +239,12 @@ export default function RegisterView() {
                 </span>
                 <Upload className={`absolute left-3 top-3 text-2xl ${file ? "text-leaf-700" : "text-kraft"}`} />
                 <span className="display text-base font-extrabold leading-tight tracking-[-0.01em] text-leaf-900">{title}</span>
-                <span className="break-all text-xs leading-snug text-ink-soft">{file ? file.name : hint}</span>
+                <span className={`text-xs leading-snug text-ink-soft ${file ? "break-all" : ""}`}>{file ? file.name : hint}</span>
                 <input type="file" accept="image/*" className="sr-only" aria-label={`${title} of the product label`} onChange={(e) => set(e.target.files?.[0] ?? null)} />
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB each. Printed details are often on the back or side.</p>
+          <p className="mt-2 text-xs text-ink-mute">JPEG, PNG or WEBP, up to 10 MB each. Printed details are often on the back or sides.</p>
 
           <p className="field-label mt-7">Halal certificate photo<Req /></p>
           <label className={`relative mt-3 flex min-h-40 cursor-pointer flex-col justify-end gap-1 overflow-hidden rounded-lg border-2 p-4 transition focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-leaf-700 ${cert ? "border-leaf-700 bg-pandan-soft/60" : "border-dashed border-kraft/80 bg-white/45 hover:border-leaf-700 hover:bg-white/70"}`}>

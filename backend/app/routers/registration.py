@@ -54,19 +54,20 @@ async def register(
     cert_image: UploadFile = File(...),
     label_image_back: UploadFile | None = File(None),
     label_image_side: UploadFile | None = File(None),
+    label_image_side2: UploadFile | None = File(None),
     cached: bool = False,
 ):
     label_bytes, label_mime = await _read_image(label_image)
     cert_bytes, cert_mime = await _read_image(cert_image)
     # Optional extra views of the pack. Printed fields are often on the back or side, so extraction sees all of them.
     extra_views: list[tuple[str, bytes, str]] = []
-    for view, f in (("back", label_image_back), ("side", label_image_side)):
+    for view, f in (("back", label_image_back), ("side", label_image_side), ("side2", label_image_side2)):
         if f is not None and f.filename:
             data, mime = await _read_image(f)
             extra_views.append((view, data, mime))
 
     label, cert = await asyncio.gather(
-        generate("R1", LabelExtraction, system=prompts.R1_LABEL, prompt="Extract the product fields from these label photos (front first, then back and side if given).",
+        generate("R1", LabelExtraction, system=prompts.R1_LABEL, prompt="Extract the product fields from these label photos (front first, then back and sides if given).",
                  images=[(label_bytes, label_mime)] + [(d, m) for _, d, m in extra_views], tier="fast", cached=cached),
         generate("R2", CertificateExtraction, system=prompts.R2_CERT, prompt="Extract the fields from this halal certificate.",
                  images=[(cert_bytes, cert_mime)], tier="fast", cached=cached),
