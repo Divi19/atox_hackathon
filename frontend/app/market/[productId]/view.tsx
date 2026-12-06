@@ -89,7 +89,7 @@ export default function View() {
           {market.no_trade_data ? <p className="mt-2 text-sm">{market.message}</p> : (
             <>
               {market.explanation && <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink-soft">{market.explanation.summary}</p>}
-              <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {[...market.rows].sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).map((r, i) => {
                   const line = market.explanation?.per_country.find((pc) => pc.country === r.country)?.one_line;
                   const isRec = market.explanation?.recommended_country === r.country;
@@ -138,7 +138,8 @@ export default function View() {
                   );
                   const base = `flex h-full flex-col rounded-lg border-2 p-4 text-left ${isRec ? "leaf-ground on-leaf border-leaf-900 text-white" : "border-kraft/40 bg-white/50 text-ink"} ${r.recommendable ? "" : "opacity-70"}`;
                   return (
-                    <li key={r.country}>
+                    // 3 cards on top, the rest centred below them on a 6-column grid (each card spans 2).
+                    <li key={r.country} className={`lg:col-span-2 ${i === 3 && market.rows.length === 5 ? "lg:col-start-2" : ""}`}>
                       {pickable ? (
                         <button type="button" aria-pressed={on} onClick={() => { setCountry(r.country); setBuyers(null); setDrafts([]); }}
                           className={`${base} w-full transition hover:-translate-y-0.5 ${on ? "ring-4 ring-pandan" : "hover:border-leaf-700"}`}>{body}</button>
