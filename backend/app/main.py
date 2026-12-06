@@ -1,10 +1,13 @@
 """HalalShip backend (PRD sections 5–7)."""
+import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai import demo
 from app.ai.client import init_clients
 from app.config import get_settings
 from app.routers import export, market, outreach, pool, registration
@@ -27,6 +30,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def demo_pacing(request: Request, call_next):
+    """Demo mode (cached=true): an AI step takes its target time in total (export 7–8 s, others 3–6 s).
+    The wait tops up the real work, so it never adds on top of database or upload time."""
+    target = demo.target_s(request.method, request.url.path) if request.query_params.get("cached") == "true" else None
+    started = time.perf_counter()
+    response = await call_next(request)
+    if target is not None:
+        await asyncio.sleep(max(0.0, target - (time.perf_counter() - started)))
+    return response
 
 
 @app.get("/health")

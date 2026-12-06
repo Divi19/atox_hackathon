@@ -8,7 +8,7 @@
   Keys are never logged (only their position, e.g. "key 2 of 3").
 - Retry with exponential backoff on HTTP 503 (3 tries).
 - Every call is logged to ai_runs (call type, model, input hash, output, latency).
-- cached=True is demo mode (footer switch on): a simulated wait, then the hardcoded result from app/ai/demo.py,
+- cached=True is demo mode (footer switch on): the hardcoded result from app/ai/demo.py (the wait is per request),
   else the last stored ai_runs output for the same call type + input hash, else a live call.
 """
 from __future__ import annotations
@@ -123,9 +123,8 @@ async def generate(
 ) -> T:
     """One structured Gemini call. `images` is a list of (bytes, mime_type)."""
     ihash = input_hash(call_type, system, prompt, images)
-    if cached:  # demo mode (footer switch on): simulated wait, then the hardcoded result
-        await asyncio.sleep(demo.delay_s(call_type))
-        fx = demo.fixture(call_type)
+    if cached:  # demo mode (footer switch on): the hardcoded result; the wait is added per request in app/main.py
+        fx = demo.fixture(call_type, prompt)
         if fx is not None:
             return schema.model_validate(fx)
         hit = repo.cached_ai_run(call_type, ihash)
