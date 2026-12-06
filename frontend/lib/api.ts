@@ -106,6 +106,7 @@ export type LabelGapElement = {
   present: "yes" | "no" | "unclear";
   evidence_text: string | null;
   box_2d: number[] | null;
+  image?: number | null; // photo the box is on: 0 = front, then back and side views in order
   who_fixes: "exporter" | "importer";
   note: string;
   requirement?: string;

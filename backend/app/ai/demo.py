@@ -268,33 +268,39 @@ def _e1(prompt: str) -> dict[str, Any]:
 
 
 # ---- E2: label gap -----------------------------------------------------------------------------------------------
-# Boxes are [ymin, xmin, ymax, xmax] on the front photo, scaled 0–1000. Elements on other photos have no box.
-BOX_NAME = [636, 395, 732, 605]
-BOX_NETWT = [694, 262, 724, 357]
+# Boxes are (photo, [ymin, xmin, ymax, xmax] scaled 0–1000). Photos: 0 front, 1 back, 2 side 1, 3 side 2.
+BOX_NAME = (0, [636, 395, 732, 605])
+BOX_NETWT = (0, [694, 262, 724, 357])
+BOX_INGR = (1, [462, 272, 580, 658])
+BOX_INGR_ALLERGENS = (1, [462, 272, 601, 658])
+BOX_MAKER = (2, [465, 366, 594, 538])
+BOX_EXPIRY = (3, [470, 368, 513, 484])
+BOX_BATCH = (3, [517, 368, 560, 461])
+BOX_STORAGE = (3, [577, 368, 723, 560])
 
 # label_element -> (present, evidence_text, box, note)
-LABEL: dict[str, tuple[str, str | None, list[int] | None, str]] = {
+LABEL: dict[str, tuple[str, str | None, tuple[int, list[int]] | None, str]] = {
     "bahasa_indonesia_text": ("no", None, None, "Label is in English and Malay only; add Bahasa Indonesia text."),
     "product_name": ("yes", "Aida Sambal Bilis – Anchovy Chilli Paste", BOX_NAME, "Printed on the front."),
     "ingredients": ("yes", "Ingredients: Dried chilli (35%), anchovies (20%), shallots, garlic, palm oil, sugar, "
-                           "tamarind, salt, belacan (shrimp paste)", None, "Full list on the back panel."),
+                           "tamarind, salt, belacan (shrimp paste)", BOX_INGR, "Full list on the back panel."),
     "net_weight": ("yes", "Net wt. 250 g", BOX_NETWT, "Printed on the front."),
     "importer_name_address": ("no", None, None, "No Indonesian importer named; the importer adds this."),
     "halal_mark": ("no", None, None, "Only a generic HALAL circle; no Indonesian halal label."),
-    "production_code": ("yes", "Batch: A2612-03", None, "Printed on the side panel."),
-    "expiry_date": ("yes", "Best before: 15/06/2027", None, "Printed on the side panel."),
+    "production_code": ("yes", "Batch: A2612-03", BOX_BATCH, "Printed on the side panel."),
+    "expiry_date": ("yes", "Best before: 15/06/2027", BOX_EXPIRY, "Printed on the side panel."),
     "bpom_ml_number": ("no", None, None, "No BPOM ML number; the importer adds it after registration."),
     "ingredient_origin": ("no", None, None, "Origin of ingredients is not stated."),
     # Singapore
     "english_text": ("yes", "Anchovy Chilli Paste", BOX_NAME, "Label text is in English."),
-    "ingredients_allergens": ("yes", "Contains fish and crustacean.", None,
+    "ingredients_allergens": ("yes", "Contains fish and crustacean.", BOX_INGR_ALLERGENS,
                               "Ingredients on the back; allergens declared."),
     "net_quantity": ("yes", "Net wt. 250 g", BOX_NETWT, "Printed on the front."),
     "local_importer_name_address": ("no", None, None, "No Singapore importer named; the importer adds this."),
-    "country_of_origin": ("yes", "Sungai Petani, Kedah, Malaysia", None, "Shown in the manufacturer address."),
-    "directions_for_use": ("yes", "Store in a cool, dry place. Refrigerate after opening.", None,
+    "country_of_origin": ("yes", "Sungai Petani, Kedah, Malaysia", BOX_MAKER, "Shown in the manufacturer address."),
+    "directions_for_use": ("yes", "Store in a cool, dry place. Refrigerate after opening.", BOX_STORAGE,
                            "Storage instructions on the side panel."),
-    "lot_id": ("yes", "Batch: A2612-03", None, "Printed on the side panel."),
+    "lot_id": ("yes", "Batch: A2612-03", BOX_BATCH, "Printed on the side panel."),
 }
 
 
@@ -303,8 +309,9 @@ def _e2(prompt: str) -> dict[str, Any]:
     out = []
     for w in wanted:
         present, evidence, box, note = LABEL.get(w["label_element"], ("unclear", None, None, "Could not confirm on the photos."))
+        box = box if present == "yes" else None
         out.append({"label_element": w["label_element"], "rule_id": w["rule_id"], "present": present,
-                    "evidence_text": evidence, "box_2d": box if present == "yes" else None,
+                    "evidence_text": evidence, "box_2d": box[1] if box else None, "image": box[0] if box else None,
                     "who_fixes": "importer" if w.get("who_acts") == "importer" else "exporter", "note": note})
     return {"elements": out}
 

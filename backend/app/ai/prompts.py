@@ -55,6 +55,7 @@ For each required element given, return:
 - present: `yes` only if the element is visibly printed on this label; `no` if absent; `unclear` if you cannot tell.
 - evidence_text: the text as read, or null.
 - box_2d: [ymin, xmin, ymax, xmax] scaled 0-1000 around the printed element when present, otherwise null.
+- image: the index of the photo the box is on (0 = the first photo), or null when box_2d is null.
 - who_fixes: exporter or importer. The BPOM ML number and the importer's name and address are normally added by the
   importer, so who_fixes = importer for those.
 - note: at most 20 words.

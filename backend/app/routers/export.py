@@ -197,8 +197,9 @@ async def _compute_label_gap(product: Product, destination: str, cached: bool) -
                     "who_acts": c.who_acts} for c in label_cards]
     result = await generate(
         "E2", LabelGap, system=prompts.E2_LABEL, tier="fast", cached=cached, images=images,
-        prompt=("Images are in this order: front, then back and side views if present. box_2d applies to the FIRST image "
-                "only: use null when the element is printed on another image.\n" if len(images) > 1 else "") +
+        prompt=("Images are in this order: front (image 0), then back and side views (image 1, 2, 3) if present. "
+                "Draw box_2d on the photo where the element is printed and give that photo's index in image.\n"
+                if len(images) > 1 else "") +
         f"Destination: {DESTINATIONS.get(destination)}\nRequired label elements:\n{dumps(elements_in)}",
     )
     valid = {(c.label_element, c.rule_id): c for c in label_cards}
@@ -212,6 +213,12 @@ async def _compute_label_gap(product: Product, destination: str, cached: bool) -
             d["who_fixes"] = "importer"
         if d["box_2d"] is not None and (len(d["box_2d"]) != 4 or d["present"] != "yes"):
             d["box_2d"] = None
+        if d["box_2d"] is not None and d.get("image") is None:
+            d["image"] = 0  # no photo index given: the box is on the front
+        if d["box_2d"] is not None and not 0 <= d["image"] < len(images):
+            d["box_2d"] = None  # points at a photo that isn't on file: drop it rather than draw it in the wrong place
+        if d["box_2d"] is None:
+            d["image"] = None
         d["requirement"] = c.requirement
         d["source_url"] = c.source_url
         elements.append(d)
@@ -219,7 +226,7 @@ async def _compute_label_gap(product: Product, destination: str, cached: bool) -
     for (el, rid), c in valid.items():  # anything the model skipped is "unclear", never silently "present"
         if (el, rid) not in seen:
             elements.append({"label_element": el, "rule_id": rid, "present": "unclear", "evidence_text": None,
-                             "box_2d": None, "who_fixes": "importer" if c.who_acts == "importer" else "exporter",
+                             "box_2d": None, "image": None, "who_fixes": "importer" if c.who_acts == "importer" else "exporter",
                              "note": "Not assessed by AI.", "requirement": c.requirement, "source_url": c.source_url})
     return elements
 

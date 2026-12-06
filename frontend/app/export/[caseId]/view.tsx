@@ -148,7 +148,7 @@ function LabelGapPanel({ view, onRun, busy, onJump, taskIds }: {
                 </div>
               </>
             )}
-            {idx === 0 && present.filter((e) => e.box_2d).map((e: LabelGapElement) => {
+            {present.filter((e) => e.box_2d && (e.image ?? 0) === idx).map((e: LabelGapElement) => {
               const [y0, x0, y1, x1] = e.box_2d!;
               return (
                 <div key={e.rule_id + e.label_element} title={pretty(e.label_element)}
@@ -180,7 +180,8 @@ function LabelGapPanel({ view, onRun, busy, onJump, taskIds }: {
             {present.length > 0 && <h3 className="field-label mb-2 mt-5">Present ({present.length})</h3>}
             <ul className="space-y-1.5">
               {present.map((e) => (
-                <li key={e.rule_id + e.label_element} onMouseEnter={() => setHover(e.label_element)} onMouseLeave={() => setHover(null)}
+                <li key={e.rule_id + e.label_element} onMouseLeave={() => setHover(null)}
+                  onMouseEnter={() => { setHover(e.label_element); if (e.box_2d) setIdx(Math.min(e.image ?? 0, views.length - 1)); }}
                   className="flex items-start gap-2.5 rounded-lg border border-leaf-400/50 bg-pandan-soft/40 p-3 text-sm">
                   <Check className="mt-0.5 shrink-0 text-base text-leaf-700" />
                   <span><span className="font-bold">{pretty(e.label_element)}</span>

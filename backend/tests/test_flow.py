@@ -36,7 +36,7 @@ def fake_output(call_type, schema, prompt):
     if call_type == "E2":
         return schemas.LabelGap(elements=[schemas.LabelElement(
             label_element="bahasa_indonesia_text", rule_id="ID-LABEL-001", present="no", evidence_text=None,
-            box_2d=None, who_fixes="exporter", note="Malay only")])
+            box_2d=None, image=None, who_fixes="exporter", note="Malay only")])
     if call_type == "L1":  # deliberately infeasible: everyone on S3
         import json, re
         ids = set(re.findall(r'"sme_id": "([^"]+)"', prompt))
@@ -175,7 +175,7 @@ def test_case_opens_with_label_tasks_done(client, monkeypatch):
             req = json.loads(prompt.split("Required label elements:\n", 1)[1])
             return schemas.LabelGap(elements=[schemas.LabelElement(
                 label_element=e["label_element"], rule_id=e["rule_id"], present="yes", evidence_text="x",
-                box_2d=None, who_fixes="exporter", note="") for e in req])
+                box_2d=None, image=None, who_fixes="exporter", note="") for e in req])
         return fake_output(call_type, schema, prompt)
 
     monkeypatch.setattr(export, "generate", gen)

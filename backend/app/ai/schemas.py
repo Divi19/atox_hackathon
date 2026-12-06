@@ -106,6 +106,8 @@ class LabelElement(BaseModel):
     present: Literal["yes", "no", "unclear"]
     evidence_text: str | None
     box_2d: list[int] | None = Field(description="[ymin, xmin, ymax, xmax] scaled 0-1000, or null")
+    image: int | None = Field(description="Index of the photo box_2d is drawn on: 0 = front, then the other views "
+                                          "in the order given; null when box_2d is null")
     who_fixes: Literal["exporter", "importer"]
     note: str = Field(description="At most 20 words")
 
