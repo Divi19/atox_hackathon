@@ -32,8 +32,10 @@ SFA_LABEL = "https://www.sfa.gov.sg/docs/default-source/food-manufacturing-and-s
 # Fixed ids so re-seeding replaces the demo pool instead of duplicating it.
 POOL_AMBIENT_ID = "00000000-0000-4000-8000-000000000001"
 POOL_FROZEN_ID = "00000000-0000-4000-8000-000000000002"
+POOL_SG_ID = "00000000-0000-4000-8000-000000000003"
 PORT_FROM = "Port Klang"
 PORT_JAKARTA = "Jakarta (Tanjung Priok)"
+PORT_SINGAPORE = "Singapore"
 
 
 def card(rule_id, country, topic, requirement, who_acts, status="VERIFIED", side="import", **kw) -> dict[str, Any]:
@@ -182,6 +184,21 @@ DEMO_POOL = [
      "pallets": 2, "ready": 5, "storage": "frozen", "cert_expiry": 300, "shelf_life_days": 180, "importer_deadline": None, "state": "Melaka"},
 ]
 
+# Singapore ambient pool (SIMULATED): shorter voyage, its own sailings and exporters.
+SG_POOL = [
+    {"sme_id": "00000000-0000-4000-8000-0000000000a7", "sme": "Dodol Mak Siti", "product": "Dodol", "category": "snacks",
+     "pallets": 4, "ready": 2, "storage": "ambient", "cert_expiry": 320, "shelf_life_days": 240, "importer_deadline": None, "state": "Melaka"},
+    {"sme_id": "00000000-0000-4000-8000-0000000000a8", "sme": "Teh Tarik Cameron", "product": "Tea mix", "category": "coffee_tea_mixes",
+     "pallets": 3, "ready": 3, "storage": "ambient", "cert_expiry": 210, "shelf_life_days": 365, "importer_deadline": 8, "state": "Pahang"},
+    {"sme_id": "00000000-0000-4000-8000-0000000000a9", "sme": "Serunding Kak Nah", "product": "Meat floss", "category": "food_preparations",
+     "pallets": 2, "ready": 7, "storage": "ambient", "cert_expiry": 9, "shelf_life_days": 150, "importer_deadline": None, "state": "Terengganu"},
+]
+SG_SAILINGS = [
+    {"id": "SG1", "cutoff": 3, "etd": 5, "eta": 6},
+    {"id": "SG2", "cutoff": 9, "etd": 11, "eta": 12},
+    {"id": "SG3", "cutoff": 15, "etd": 17, "eta": 18},
+]
+
 SAILINGS = [
     {"id": "S1", "cutoff": 4, "etd": 6, "eta": 9},
     {"id": "S2", "cutoff": 10, "etd": 12, "eta": 15},
@@ -257,9 +274,14 @@ def seed_store(store, quiet: bool = False, reference: bool = True) -> None:
         "container": sail.get("container", "20ft"), "capacity_pallets": sail.get("capacity_pallets", 10),
         "storage": sail.get("storage", "ambient"), "is_simulated": True,
     } for s in sail["sailings"]])
+    store.upsert_many("sailings", [{
+        "id": s["id"], "port_from": PORT_FROM, "port_to": PORT_SINGAPORE,
+        "cutoff_date": off(s["cutoff"]), "etd": off(s["etd"]), "eta": off(s["eta"]),
+        "container": "20ft", "capacity_pallets": 10, "storage": "ambient", "is_simulated": True,
+    } for s in SG_SAILINGS])
 
     # Reset the demo pools (also drops a live user's earlier join) and rebuild them.
-    for pid in (POOL_AMBIENT_ID, POOL_FROZEN_ID):
+    for pid in (POOL_AMBIENT_ID, POOL_FROZEN_ID, POOL_SG_ID):
         store.delete("schedule_runs", {"pool_id": pid})
         store.delete("pool_members", {"pool_id": pid})
     store.upsert_many("pools", [
@@ -267,8 +289,10 @@ def seed_store(store, quiet: bool = False, reference: bool = True) -> None:
          "container": "20ft", "capacity_pallets": 10, "chosen_sailing_id": None, "is_simulated": True},
         {"id": POOL_FROZEN_ID, "port_from": PORT_FROM, "port_to": PORT_JAKARTA, "storage": "frozen",
          "container": "20ft", "capacity_pallets": 10, "chosen_sailing_id": None, "is_simulated": True},
+        {"id": POOL_SG_ID, "port_from": PORT_FROM, "port_to": PORT_SINGAPORE, "storage": "ambient",
+         "container": "20ft", "capacity_pallets": 10, "chosen_sailing_id": None, "is_simulated": True},
     ])
-    members = load_json("demo_pool.json")["members"]
+    members = load_json("demo_pool.json")["members"] + [{**m, "pool": POOL_SG_ID} for m in SG_POOL]
     store.upsert_many("smes", [{"id": m["sme_id"], "name": m["sme"], "state": m["state"], "is_simulated": True}
                                for m in members])
     product_ids = {m["sme_id"]: m["sme_id"].replace("-0000000000a", "-0000000000b") for m in members}
@@ -277,7 +301,7 @@ def seed_store(store, quiet: bool = False, reference: bool = True) -> None:
                                     "shelf_life_days": m["shelf_life_days"], "cert_certifier": "JAKIM",
                                     "cert_expiry": off(m["cert_expiry"])} for m in members])
     store.insert_many("pool_members", [{
-        "pool_id": POOL_FROZEN_ID if m["storage"] != "ambient" else POOL_AMBIENT_ID,
+        "pool_id": m.get("pool") or (POOL_FROZEN_ID if m["storage"] != "ambient" else POOL_AMBIENT_ID),
         "sme_id": m["sme_id"], "product_id": product_ids[m["sme_id"]], "pallets": m["pallets"],
         "pickup_state": m["state"], "ready_date": off(m["ready"]), "storage": m["storage"],
         "cert_expiry": off(m["cert_expiry"]), "shelf_life_days": m["shelf_life_days"],
@@ -286,7 +310,7 @@ def seed_store(store, quiet: bool = False, reference: bool = True) -> None:
     } for m in members])
     if not quiet:
         ref = "rule cards + buyers, " if reference else ""
-        print(f"Seeded {ref}{len(sail['sailings'])} sailings and {len(members)} simulated pool SMEs (D = {D}).")
+        print(f"Seeded {ref}{len(sail['sailings']) + len(SG_SAILINGS)} sailings and {len(members)} simulated pool SMEs (D = {D}).")
 
 
 def main() -> None:

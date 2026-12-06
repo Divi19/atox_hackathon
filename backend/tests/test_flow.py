@@ -237,3 +237,18 @@ def test_pool_loads_when_a_product_list_field_is_text(client):
     assert client.get(f"/api/pool/{pool['id']}").status_code == 200
     p = client.get("/api/products/prod-text").json()
     assert p["cert_scope"] == ["AIDA SAMBAL BILIS 250 G"] and p["ingredients"] == ["chilli", "anchovies"]
+
+
+def test_singapore_pool_join_and_schedule(client):
+    """A Singapore export case can join the seeded Singapore pool and get a sailing."""
+    img = ("l.jpg", io.BytesIO(b"\xff\xd8fake"), "image/jpeg")
+    p = client.post("/api/register", data={"business_name": "Aida Premium Sambal", "state": "Kedah"},
+                    files={"label_image": img, "cert_image": ("c.jpg", io.BytesIO(b"\xff\xd8c"), "image/jpeg")}).json()
+    case = client.post("/api/export-cases", json={"product_id": p["id"], "destination": "SG", "buyer": {}}).json()
+    r = client.post("/api/pool/join", json={"case_id": case["case"]["id"], "pallets": 2, "pickup_state": "Kedah",
+                                            "ready_date": (TODAY + timedelta(days=1)).isoformat(), "storage": "ambient"})
+    assert r.json()["status"] == "joined", r.text
+    assert r.json()["pool"]["port_to"] == "Singapore" and len(r.json()["options"]) == 3
+    r = client.post(f"/api/pool/{r.json()['pool_id']}/schedule")
+    assert r.status_code == 200, r.text
+    assert r.json()["recommendation"]["recommended_sailing_id"].startswith("SG")

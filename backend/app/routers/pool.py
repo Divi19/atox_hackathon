@@ -26,7 +26,7 @@ REASON_TEXT = {
     "misses_importer_deadline": "Arrives after the importer's deadline",
     "overflow": "Container full",
 }
-COST_NOTE = ("INDICATIVE: 20ft Port Klang→Jakarta USD 475 freight (midpoint of 350–600) + USD 200 local charges; "
+COST_NOTE = ("INDICATIVE (the Singapore pool uses the same demo rates): 20ft Port Klang→Jakarta USD 475 freight (midpoint of 350–600) + USD 200 local charges; "
              "LCL estimate = pallets × 1.8 m³ × USD 47.5/m³. Forwarder estimates 2026, not quotes.")
 
 
